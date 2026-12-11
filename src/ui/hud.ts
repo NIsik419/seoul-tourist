@@ -28,9 +28,7 @@ export class Hud {
     this.enterBtn.type = 'button';
     this.enterBtn.className = 'hud-enter-btn';
     this.enterBtn.textContent = 'Enter';
-    this.enterBtn.addEventListener('click', () => {
-      if (this.current && this.enterHandler) this.enterHandler(this.current);
-    });
+    this.enterBtn.addEventListener('click', () => this.triggerEnter());
     this.enterWrap.append(this.enterLabel, this.enterBtn);
 
     this.root.append(this.progress, this.hint, this.enterWrap, this.toastEl);
@@ -41,12 +39,27 @@ export class Hud {
     this.enterHandler = handler;
   }
 
+  /** Enter 버튼과 같은 동작 (PC 의 Enter 키). 근처 스팟이 없으면 false */
+  triggerEnter(): boolean {
+    if (!this.current || !this.enterHandler) return false;
+    this.enterHandler(this.current);
+    return true;
+  }
+
   /** 근처 스팟이 바뀔 때만 DOM 을 건드린다 */
   setNearbySpot(spot: Spot | null): void {
     if (spot === this.current) return;
     this.current = spot;
-    if (spot) this.enterLabel.textContent = spot.label;
+    if (spot) {
+      this.enterLabel.textContent = spot.label;
+      this.enterBtn.textContent = spot.kind === 'stage' ? 'Watch' : 'Enter';
+    }
     this.enterWrap.classList.toggle('visible', spot !== null);
+  }
+
+  /** 체험 화면에 들어가 있는 동안 거리 HUD(조이스틱 포함)를 숨긴다 */
+  setVisible(visible: boolean): void {
+    this.root.classList.toggle('hidden', !visible);
   }
 
   setHint(text: string): void {

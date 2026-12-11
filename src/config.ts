@@ -50,3 +50,30 @@ export const RENDER = {
   fogFar: 70,
   sky: 0x1b1d2a,
 } as const;
+
+/** 가게 내부·버스킹 관람 등 "체험" 화면 공통 */
+export const EXPERIENCE = {
+  /** 화면 전환 페이드 (한쪽 방향) */
+  fadeMs: 250,
+  /** 이 거리(px) 이상 움직이면 탭이 아니라 드래그로 본다 */
+  tapSlopPx: 12,
+} as const;
+
+export const COSMETICS = {
+  /** "Scan with KOIN" 스캔 연출 시간 */
+  scanMs: 1100,
+  /** 선반 칸 크기 */
+  cellW: 0.66,
+  cellH: 0.62,
+  /** 가장 아래 선반 높이 */
+  shelfBaseY: 0.55,
+  /** 고른 상품이 앞으로 나오는 거리 / 확대 배율 */
+  pickForward: 0.45,
+  pickScale: 1.25,
+} as const;
+
+export const BUSKING = {
+  bpm: 96,
+  /** 0..1, 휴대폰 스피커 기준 작게 */
+  volume: 0.16,
+} as const;

@@ -4,9 +4,14 @@ import { CAMERA, RENDER } from './config';
 import { InputManager } from './controls/input';
 import { JoystickInput } from './controls/joystick';
 import { KeyboardInput } from './controls/keyboard';
+import { BuskingShow } from './interiors/busking';
+import { CosmeticsShop } from './interiors/cosmetics';
+import type { Experience } from './interiors/experience';
+import { ExperienceHost } from './interiors/host';
 import { CameraRig } from './player/cameraRig';
 import { Player } from './player/player';
 import { Tour } from './tour/tour';
+import { ExperienceFrame } from './ui/experienceFrame';
 import { Hud } from './ui/hud';
 import { GuideArrow } from './world/guideArrow';
 import { SPOTS, createSpotMarkers, type Spot } from './world/spots';
@@ -77,11 +82,65 @@ function start() {
   hud.setProgress(0, SPOTS.length);
   hud.setHint(isTouch ? 'Drag on the left side to walk' : 'Use WASD or arrow keys to walk');
 
+  // ---------- Experiences (가게 내부 / 버스킹 관람) ----------
+  const spotById = (id: string) => SPOTS.find((s) => s.id === id)!;
+  const busking = new BuskingShow(scene, spotById('busking'));
+  const factories: Record<string, () => Experience> = {
+    cosmetics: () => new CosmeticsShop(renderer.domElement, spotById('cosmetics')),
+    busking: () => busking,
+  };
+  const built = new Map<string, Experience>(); // 한 번 만든 체험은 재사용
+  const experienceSpot = new Map<Experience, Spot>();
+
+  const frame = new ExperienceFrame(app);
+  const host = new ExperienceHost(frame, {
+    onOpen(exp) {
+      input.reset();
+      input.enabled = false;
+      hud.setVisible(false);
+      // 거리 씬을 그대로 쓰는 체험(버스킹)은 캐릭터·화살표가 시야를 가리지 않게
+      const onStreet = exp.scene === scene;
+      player.object.visible = !onStreet;
+      arrow.group.visible = !onStreet;
+    },
+    onClose(exp) {
+      input.enabled = true;
+      hud.setVisible(true);
+      player.object.visible = true;
+      arrow.group.visible = true;
+      const spot = experienceSpot.get(exp);
+      if (!spot) return;
+      const first = !tour.visited.has(spot.id);
+      tour.markVisited(spot);
+      hud.setProgress(tour.visited.size, SPOTS.length);
+      if (tour.isComplete && first) hud.toast("You've walked the whole block!");
+    },
+  });
+
   hud.onEnter((spot: Spot) => {
-    // TODO(next): 가게 내부 씬 / 미니게임으로 전환
-    tour.markVisited(spot);
-    hud.setProgress(tour.visited.size, SPOTS.length);
-    hud.toast(tour.isComplete ? "You've walked the whole block!" : `${spot.label}: coming soon`);
+    if (host.active || host.isBusy) return;
+    let exp = built.get(spot.id);
+    if (!exp) {
+      const make = factories[spot.id];
+      if (!make) {
+        // TODO(2-b, 2-c): 생활용품 가게 미니게임, 사진 부스
+        tour.markVisited(spot);
+        hud.setProgress(tour.visited.size, SPOTS.length);
+        hud.toast(tour.isComplete ? "You've walked the whole block!" : `${spot.label}: coming soon`);
+        return;
+      }
+      exp = make();
+      built.set(spot.id, exp);
+      experienceSpot.set(exp, spot);
+    }
+    host.open(exp);
+  });
+
+  // PC: Enter 키로 들어가고 Esc 로 나오기
+  window.addEventListener('keydown', (e) => {
+    if (e.repeat) return;
+    if (e.key === 'Escape' && host.active) host.close();
+    else if (e.key === 'Enter' && !host.active && hud.triggerEnter()) e.preventDefault();
   });
 
   // ---------- Resize ----------
@@ -93,6 +152,7 @@ function start() {
     // 세로 화면에서는 시야를 넓혀 양옆 가게가 보이게
     camera.fov = w < h ? CAMERA.fov + 12 : CAMERA.fov;
     camera.updateProjectionMatrix();
+    host.resize(w, h);
   };
   resize();
   window.addEventListener('resize', resize);
@@ -120,11 +180,19 @@ function start() {
     const dt = Math.min(clock.getDelta(), 0.05);
     const time = clock.elapsedTime;
 
+    const exp = host.active;
+    if (exp) {
+      exp.update(dt, time);
+      renderer.render(exp.scene, exp.camera);
+      return;
+    }
+
     const move = input.read();
     if (firstMove && (move.x !== 0 || move.y !== 0)) firstMove = false;
 
     player.update(dt, move);
     rig.update(dt, player.position);
+    busking.idle(time);
 
     const next = tour.nextSpot();
     arrow.update(time, player.position, next ? tour.pointOf(next) : null);

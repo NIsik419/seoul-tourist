@@ -32,8 +32,18 @@ src/
     guideArrow.ts    # 다음 목적지를 가리키는 바닥 셰브론
   tour/
     tour.ts          # 방문 상태, 다음 목적지, 근처 스팟 판정
+  interiors/         # Enter/Watch 로 들어가는 "체험" 화면 (3D 쪽)
+    experience.ts    # Experience 인터페이스 (scene, camera, enter/leave/update/resize)
+    host.ts          # 열기/닫기 + 페이드 전환. 열려 있으면 main 루프가 체험 scene 을 그림
+    room.ts          # 가게 내부 공통: 방(바닥·벽·조명) + 칸 수 바뀌는 선반
+    cosmetics.ts     # 화장품 가게: 상품 탭 → Scan with KOIN → 영어 카드
+    cosmeticsData.ts # 상품 데이터(한글 라벨/영어 설명) + 데모 문구(팀 확인 필요)
+    busking.ts       # 버스킹 Watch: 거리 씬 그대로, 카메라만 관객석으로
+    buskerMusic.ts   # WebAudio 로 만든 배경음 (파일 없음, 탭 이후에만 재생)
   ui/
-    hud.ts           # 진행도, 안내 문구, Enter 버튼, 토스트
+    hud.ts           # 진행도, 안내 문구, Enter/Watch 버튼, 토스트
+    experienceFrame.ts # 체험 화면 공통 틀: Exit 버튼, 제목, 페이드
+    scanSheet.ts     # 화장품 가게 하단 시트 + 스캔 뷰파인더
     styles.css
 public/
   _headers           # Cloudflare Pages 캐시 헤더

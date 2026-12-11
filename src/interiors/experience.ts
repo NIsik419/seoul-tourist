@@ -1,0 +1,26 @@
+import type * as THREE from 'three';
+
+/** 체험 화면이 DOM 쪽에 쓸 수 있는 것 */
+export interface ExperienceContext {
+  /** 체험 전용 UI 를 넣는 칸 (화면 전체, 기본 pointer-events: none) */
+  content: HTMLElement;
+  setSubtitle(text: string): void;
+}
+
+/**
+ * 거리에서 Enter / Watch 로 들어가는 화면 하나 (가게 내부, 버스킹 관람 등).
+ * 들어가 있는 동안 메인 루프는 거리 대신 이 scene/camera 를 그리고, 캐릭터 이동은 꺼진다.
+ */
+export interface Experience {
+  readonly title: string;
+  readonly subtitle: string;
+  readonly scene: THREE.Scene;
+  readonly camera: THREE.PerspectiveCamera;
+  /** 버튼 click 핸들러 안에서 동기로 호출된다. 오디오 잠금 해제처럼 사용자 제스처가 필요한 일만. */
+  prime?(): void;
+  /** 페이드로 화면이 가려진 순간 호출 */
+  enter(ctx: ExperienceContext): void;
+  leave(): void;
+  update(dt: number, time: number): void;
+  resize(width: number, height: number): void;
+}

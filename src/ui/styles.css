@@ -137,6 +137,321 @@ canvas.scene {
   transform: translate(-50%, 0);
 }
 
+.hud.hidden {
+  display: none;
+}
+
+/* ---------- Experience frame (가게 내부 / 관람 공통) ---------- */
+.xp {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: none;
+}
+
+.xp.visible {
+  display: block;
+}
+
+.xp-bar {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  left: max(12px, env(safe-area-inset-left));
+  right: max(12px, env(safe-area-inset-right));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.xp-exit {
+  flex: none;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 22px;
+  background: rgba(27, 29, 42, 0.82);
+  color: #fff;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+
+.xp-exit:active {
+  transform: scale(0.96);
+}
+
+.xp-text {
+  min-width: 0;
+  padding: 6px 12px;
+  border-radius: 12px;
+  background: rgba(27, 29, 42, 0.6);
+}
+
+.xp-title {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.xp-subtitle {
+  font-size: 12px;
+  opacity: 0.85;
+}
+
+.xp-subtitle:empty {
+  display: none;
+}
+
+.xp-content {
+  position: absolute;
+  inset: 0;
+}
+
+.xp-fade {
+  position: absolute;
+  inset: 0;
+  background: #1b1d2a;
+  opacity: 0;
+  pointer-events: none;
+  transition-property: opacity;
+}
+
+.xp-fade.on {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* 하단 카드: 세로 화면은 아래 전체, 가로 화면은 오른쪽 */
+.xp-card,
+.scan-sheet {
+  position: absolute;
+  left: max(12px, env(safe-area-inset-left));
+  right: max(12px, env(safe-area-inset-right));
+  bottom: max(12px, env(safe-area-inset-bottom));
+  padding: 16px;
+  border-radius: 20px;
+  background: #fff;
+  color: #1b1d2a;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
+  pointer-events: auto;
+}
+
+@media (orientation: landscape) {
+  .xp-card,
+  .scan-sheet {
+    left: auto;
+    width: min(380px, 44vw);
+    top: auto;
+    max-height: calc(100% - 84px - env(safe-area-inset-top));
+  }
+}
+
+.xp-card p {
+  margin: 0 0 12px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.btn-primary,
+.btn-secondary {
+  display: block;
+  width: 100%;
+  min-height: 50px;
+  border: 0;
+  border-radius: 25px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  touch-action: manipulation;
+}
+
+.btn-primary {
+  background: #ff6b6b;
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(255, 107, 107, 0.4);
+}
+
+.btn-secondary {
+  background: #eef0f6;
+  color: #1b1d2a;
+}
+
+.btn-primary:active,
+.btn-secondary:active {
+  transform: scale(0.97);
+}
+
+/* ---------- Cosmetics: scan sheet ---------- */
+.scan-sheet {
+  max-height: 62%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  transform: translateY(calc(100% + 40px));
+  transition: transform 0.25s ease-out;
+}
+
+.scan-sheet.visible {
+  transform: none;
+}
+
+.scan-sheet [hidden] {
+  display: none;
+}
+
+.scan-close {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  background: none;
+  color: #8a8fa3;
+  font-size: 28px;
+  line-height: 1;
+  touch-action: manipulation;
+}
+
+.scan-q {
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #5b6075;
+}
+
+.scan-label {
+  margin-bottom: 14px;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--paper, #f6f6f6);
+  color: var(--ink, #1b1d2a);
+  text-align: center;
+  font-family: 'Apple SD Gothic Neo', 'Noto Sans KR', 'Noto Sans CJK KR', 'Malgun Gothic', sans-serif;
+}
+
+.scan-ko {
+  font-size: 30px;
+  font-weight: 800;
+}
+
+.scan-ko-sub {
+  margin-top: 4px;
+  font-size: 15px;
+  font-weight: 600;
+  opacity: 0.8;
+}
+
+.scan-result-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: 32px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.scan-ok {
+  color: #1a9e6b;
+}
+
+.scan-tag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #eef0f6;
+  color: #5b6075;
+}
+
+.scan-en {
+  margin: 6px 0 10px;
+  font-size: 22px;
+}
+
+.scan-section {
+  margin-bottom: 10px;
+}
+
+.scan-section-title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #8a8fa3;
+}
+
+.scan-p {
+  margin: 2px 0 0;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.scan-foot {
+  margin: 12px 0;
+  font-size: 12px;
+  color: #8a8fa3;
+}
+
+/* 스캔 중 뷰파인더 */
+.scan-finder {
+  position: absolute;
+  left: 50%;
+  top: 36%;
+  width: min(44vw, 200px);
+  height: min(44vw, 200px);
+  transform: translate(-50%, -50%);
+  border-radius: 18px;
+  box-shadow: 0 0 0 9999px rgba(27, 29, 42, 0.45);
+  background:
+    linear-gradient(#fff, #fff) left top / 36px 4px no-repeat,
+    linear-gradient(#fff, #fff) left top / 4px 36px no-repeat,
+    linear-gradient(#fff, #fff) right top / 36px 4px no-repeat,
+    linear-gradient(#fff, #fff) right top / 4px 36px no-repeat,
+    linear-gradient(#fff, #fff) left bottom / 36px 4px no-repeat,
+    linear-gradient(#fff, #fff) left bottom / 4px 36px no-repeat,
+    linear-gradient(#fff, #fff) right bottom / 36px 4px no-repeat,
+    linear-gradient(#fff, #fff) right bottom / 4px 36px no-repeat;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.15s;
+}
+
+.scan-finder.visible {
+  opacity: 1;
+  visibility: visible;
+}
+
+.scan-finder-line {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: 10%;
+  height: 3px;
+  border-radius: 2px;
+  background: #ff6b6b;
+  box-shadow: 0 0 12px #ff6b6b;
+}
+
+.scan-finder.visible .scan-finder-line {
+  animation: scan-sweep 1.1s ease-in-out infinite alternate;
+}
+
+@keyframes scan-sweep {
+  to {
+    top: 88%;
+  }
+}
+
+.scan-finder-text {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -32px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 700;
+}
+
 /* ---------- Joystick ---------- */
 .joystick-zone {
   position: absolute;
