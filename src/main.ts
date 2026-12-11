@@ -8,11 +8,15 @@ import { BuskingShow } from './interiors/busking';
 import { CosmeticsShop } from './interiors/cosmetics';
 import type { Experience } from './interiors/experience';
 import { ExperienceHost } from './interiors/host';
+import { PhotoBooth } from './interiors/photoBooth';
 import { VarietyStore } from './interiors/variety';
 import { CameraRig } from './player/cameraRig';
 import { Player } from './player/player';
 import { Tour } from './tour/tour';
+import { koinAppUrl, siteUrl } from './links';
+import { shareImage } from './photo/share';
 import { ExperienceFrame } from './ui/experienceFrame';
+import { Finale } from './ui/finale';
 import { Hud } from './ui/hud';
 import { GuideArrow } from './world/guideArrow';
 import { SPOTS, createSpotMarkers, type Spot } from './world/spots';
@@ -89,12 +93,45 @@ function start() {
   const factories: Record<string, () => Experience> = {
     cosmetics: () => new CosmeticsShop(renderer.domElement, spotById('cosmetics')),
     variety: () => new VarietyStore(renderer.domElement, spotById('variety')),
+    photo: () =>
+      new PhotoBooth(renderer, spotById('photo'), (url) => {
+        tour.photo = url;
+      }),
     busking: () => busking,
   };
   const built = new Map<string, Experience>(); // 한 번 만든 체험은 재사용
   const experienceSpot = new Map<Experience, Spot>();
 
   const frame = new ExperienceFrame(app);
+
+  // ---------- 마무리 화면 ----------
+  const finale = new Finale(app);
+  const openFinale = () => {
+    input.reset();
+    input.enabled = false;
+    hud.setVisible(false);
+    finale.show({ spots: SPOTS.map((s) => s.label), photo: tour.photo });
+  };
+  finale.onClose = () => {
+    finale.hide();
+    input.enabled = true;
+    hud.setVisible(true);
+    hud.showFinish(openFinale);
+  };
+  finale.onGetKoin = () => {
+    const url = koinAppUrl();
+    if (url) window.open(url, '_blank', 'noopener');
+    else finale.setNote('The download link is coming soon!');
+  };
+  finale.onShare = () => {
+    if (!tour.photo) return;
+    void shareImage(tour.photo, 'hongdae-4cut.jpg', `I walked Hongdae before my trip! Try it: ${siteUrl()}`).then(
+      (r) => {
+        if (r === 'unsupported') finale.setNote('Long-press the photo to save it, then share it anywhere.');
+      },
+    );
+  };
+
   const host = new ExperienceHost(frame, {
     onOpen(exp) {
       input.reset();
@@ -115,22 +152,16 @@ function start() {
       const first = !tour.visited.has(spot.id);
       tour.markVisited(spot);
       hud.setProgress(tour.visited.size, SPOTS.length);
-      if (tour.isComplete && first) hud.toast("You've walked the whole block!");
+      if (tour.isComplete && first) openFinale();
     },
   });
 
   hud.onEnter((spot: Spot) => {
-    if (host.active || host.isBusy) return;
+    if (host.active || host.isBusy || finale.isOpen) return;
     let exp = built.get(spot.id);
     if (!exp) {
       const make = factories[spot.id];
-      if (!make) {
-        // TODO(2-c): 사진 부스
-        tour.markVisited(spot);
-        hud.setProgress(tour.visited.size, SPOTS.length);
-        hud.toast(tour.isComplete ? "You've walked the whole block!" : `${spot.label}: coming soon`);
-        return;
-      }
+      if (!make) return;
       exp = make();
       built.set(spot.id, exp);
       experienceSpot.set(exp, spot);
@@ -142,7 +173,8 @@ function start() {
   window.addEventListener('keydown', (e) => {
     if (e.repeat) return;
     if (e.key === 'Escape' && host.active) host.close();
-    else if (e.key === 'Enter' && !host.active && hud.triggerEnter()) e.preventDefault();
+    else if (e.key === 'Escape' && finale.isOpen) finale.onClose();
+    else if (e.key === 'Enter' && !host.active && !finale.isOpen && hud.triggerEnter()) e.preventDefault();
   });
 
   // ---------- Resize ----------

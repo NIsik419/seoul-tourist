@@ -22,6 +22,7 @@ src/
   player/
     player.ts        # 캐릭터 이동·회전. GLB 교체 시 body 그룹만 바꿈
     cameraRig.ts     # 3인칭 추적 카메라 (진행 방향 +x 고정)
+    avatar.ts        # 사진 부스 포즈 캐릭터 (어깨·팔꿈치 관절, 포즈 프리셋, 이모지 소품)
   controls/
     input.ts         # InputSource 인터페이스 + InputManager (입력 합치기)
     keyboard.ts      # PC: WASD / 방향키
@@ -40,19 +41,30 @@ src/
     cosmetics.ts     # 화장품 가게: 상품 탭 → Scan with KOIN → 영어 카드
     cosmeticsData.ts # 상품 데이터(한글 라벨/영어 설명) + 데모 문구(팀 확인 필요)
     variety.ts       # 생활용품 가게: 선반 3D + 미니게임 연결
+    photoBooth.ts    # 사진 부스: 포즈 → 3-2-1 → 4컷 촬영 → 스트립 → 공유
     busking.ts       # 버스킹 Watch: 거리 씬 그대로, 카메라만 관객석으로
     buskerMusic.ts   # WebAudio 로 만든 배경음 (파일 없음, 탭 이후에만 재생)
   minigames/         # 게임 규칙만 (DOM·3D 없음)
     budgetGame.ts    # 60초 · ₩10,000 여행 필수품 담기: 상태, 점수, 등급
     varietyItems.ts  # 상품 데이터 + 쿠폰 미리보기 문구(팀 확인 필요)
+  photo/             # 사진 처리 (DOM UI 없음)
+    capture.ts       # 렌더 직후 캔버스 영역 잘라내기 (preserveDrawingBuffer 불필요)
+    strip.ts         # 4컷 스트립 합성 + 프레임 색 + KOIN 표기
+    share.ts         # Web Share(파일) / 다운로드. 인앱은 "길게 눌러 저장" 병행
+  links.ts           # KOIN 앱 주소(기기별), 이 페이지 주소
   ui/
     hud.ts           # 진행도, 안내 문구, Enter/Watch 버튼, 토스트
     experienceFrame.ts # 체험 화면 공통 틀: Exit 버튼, 제목, 페이드
     scanSheet.ts     # 화장품 가게 하단 시트 + 스캔 뷰파인더
     budgetHud.ts     # 미니게임 화면: 시작 카드, 타이머·예산, 장바구니, 결과·쿠폰
+    boothUi.ts       # 사진 부스 촬영 화면: 뷰파인더, 4칸, 포즈 버튼, 프레임 색, 카운트다운
+    photoResult.ts   # 4컷 결과: Share / Save / Retake / Done
+    finale.ts        # 마무리 화면: 다녀온 곳, 4컷, Get KOIN
     styles.css
 public/
   _headers           # Cloudflare Pages 캐시 헤더
+  og.jpg             # 공유 미리보기 (1200×630). og:image 주소는 빌드 때 SITE_URL 로 채움 (vite.config.ts)
+  favicon.svg
   models/            # GLB 모델 넣을 곳
 ```
 

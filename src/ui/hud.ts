@@ -12,6 +12,7 @@ export class Hud {
   private readonly enterLabel: HTMLDivElement;
   private readonly enterBtn: HTMLButtonElement;
   private readonly toastEl: HTMLDivElement;
+  private readonly finishBtn: HTMLButtonElement;
   private toastTimer = 0;
   private current: Spot | null = null;
   private enterHandler: ((spot: Spot) => void) | null = null;
@@ -31,7 +32,13 @@ export class Hud {
     this.enterBtn.addEventListener('click', () => this.triggerEnter());
     this.enterWrap.append(this.enterLabel, this.enterBtn);
 
-    this.root.append(this.progress, this.hint, this.enterWrap, this.toastEl);
+    this.finishBtn = document.createElement('button');
+    this.finishBtn.type = 'button';
+    this.finishBtn.className = 'hud-finish';
+    this.finishBtn.textContent = '🎉 Finish';
+    this.finishBtn.hidden = true;
+
+    this.root.append(this.progress, this.hint, this.enterWrap, this.finishBtn, this.toastEl);
     parent.appendChild(this.root);
   }
 
@@ -68,6 +75,12 @@ export class Hud {
 
   setProgress(done: number, total: number): void {
     this.progress.textContent = `${done} / ${total} spots`;
+  }
+
+  /** 투어를 다 돌면 진행도 아래에 마무리 화면 다시 열기 버튼 */
+  showFinish(handler: () => void): void {
+    this.finishBtn.onclick = handler;
+    this.finishBtn.hidden = false;
   }
 
   toast(text: string, ms = 2200): void {

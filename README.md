@@ -13,7 +13,30 @@ npm run dev
 
 - PC: 터미널에 나온 `http://localhost:5173` 접속 → WASD / 방향키로 이동
 - 폰: 같은 와이파이에서 터미널에 나온 `Network` 주소 접속 → 화면 왼쪽을 드래그해 이동
-- 가게 입구 앞 링 안에 들어가면 오른쪽 아래에 **Enter** 버튼이 뜹니다.
+- 가게 입구 앞 링 안에 들어가면 오른쪽 아래에 **Enter** 버튼이 뜹니다 (버스킹 무대는 **Watch**). PC 는 Enter 키 / Esc 로 나오기.
+
+## 투어 구성
+
+| 순서 | 스팟 | 체험 |
+|---|---|---|
+| 1 | Cosmetics Shop | 한글 라벨 상품 탭 → Scan with KOIN → 영어 설명 카드 |
+| 2 | Variety Store | 60초 · ₩10,000 여행 필수품 담기 → 점수 + 쿠폰 미리보기 |
+| 3 | Photo Booth | 포즈 4번 → KOIN 표기·링크가 들어간 4컷 → 공유/저장 |
+| 4 | Busking Stage | 관객석에서 공연 보기 (WebAudio 배경음) |
+
+4곳을 다 들르면 마무리 화면(다녀온 곳, 4컷, **Get KOIN**)이 뜹니다.
+
+## 팀이 채워야 하는 값
+
+전부 코드 한 곳만 바꾸면 됩니다.
+
+| 무엇 | 위치 | 지금 |
+|---|---|---|
+| KOIN 앱 주소 (App Store / Google Play / 웹) | `src/config.ts` `KOIN_LINKS` | 비어 있음 → "coming soon" 안내 |
+| 4컷 사진 아래 KOIN 로고 | `public/brand/koin-logo.png` 넣고 `src/config.ts` `BRAND.logoUrl` | 글자 "KOIN" |
+| AI 카메라 소개 문구 | `src/interiors/cosmeticsData.ts` `SCAN_FOOTNOTE` | 데모라고만 표기 |
+| 쿠폰 미리보기 문구 | `src/minigames/varietyItems.ts` `COUPON_PREVIEW` | "Preview only. This is not a real coupon." |
+| 공유 미리보기 이미지 | `public/og.jpg` (1200×630) | 게임 화면으로 만든 임시 이미지 |
 
 배포 결과물 확인:
 
@@ -36,6 +59,10 @@ npm run preview
    | Build command | `npm run build` |
    | Build output directory | `dist` |
    | Environment variable | `NODE_VERSION` = `22` |
+   | Environment variable | `SITE_URL` = 실제 주소 (예: `https://hongdae.example.com/`) |
+
+   `SITE_URL` 은 공유 미리보기 이미지(`og:image`)를 절대 주소로 만드는 데 씁니다. 없으면 Pages 가 주는
+   `CF_PAGES_URL`(배포마다 다른 주소)을 쓰고, 그것도 없으면(로컬 빌드) 상대 경로가 됩니다.
 
 4. **Save and Deploy**. 이후 main 에 push 할 때마다 자동 배포되고, PR 마다 미리보기 URL 이 생깁니다.
 
@@ -57,7 +84,9 @@ npx wrangler pages deploy dist --project-name koin-hongdae-walk
 
 - iOS / Android 인스타그램 앱에서 DM 으로 링크를 보내 인앱 브라우저로 직접 열어보기
 - 가로·세로 모드 모두 조이스틱과 Enter 버튼이 노치·홈 바에 가리지 않는지
-- `index.html` 의 `og:image` 는 아직 없음. 썸네일 이미지를 `public/` 에 넣고 메타 태그 추가 필요
+- 배포 주소를 카카오톡·인스타 DM 에 붙여 미리보기 이미지가 뜨는지 (`SITE_URL` 설정 필요)
+- 4컷 저장: 인앱 브라우저는 다운로드가 막힐 수 있어 "길게 눌러 저장" 안내를 같이 띄움. 실제로 저장되는지
+- iOS 무음 모드에서 버스킹 소리 (무음이면 안 나는 게 정상)
 
 ## 구조
 

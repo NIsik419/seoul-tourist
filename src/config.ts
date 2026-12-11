@@ -83,3 +83,33 @@ export const VARIETY = {
   cellH: 0.58,
   shelfBaseY: 0.3,
 } as const;
+
+/**
+ * KOIN 앱 링크. 비어 있으면 "Get KOIN" 버튼이 "곧 공개" 안내만 띄운다.
+ * TODO(팀): 실제 App Store / Google Play / 웹 주소를 넣는다.
+ */
+export const BRAND = {
+  /**
+   * 4컷 사진 아래 KOIN 로고. 비어 있으면 글자 "KOIN" 으로 그린다.
+   * TODO(팀): 로고 PNG(투명 배경, 가로형)를 public/brand/koin-logo.png 에 넣고 'brand/koin-logo.png' 로 바꾼다.
+   */
+  logoUrl: '',
+} as const;
+
+export const KOIN_LINKS = {
+  appStore: '',
+  playStore: '',
+  web: '',
+} as const;
+
+export const PHOTO = {
+  shots: 4,
+  /** 카운트다운 숫자 하나 길이 (3-2-1) */
+  countStep: 0.7,
+  /** 찍고 다음 컷 고르기까지 쉬는 시간 */
+  afterShot: 0.6,
+  /** 카메라 거리, 사진 안에 들어갈 캐릭터 높이 범위 */
+  cameraDistance: 6,
+  subjectBottom: -0.05,
+  subjectTop: 2.75,
+} as const;
