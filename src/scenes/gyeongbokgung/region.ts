@@ -33,7 +33,16 @@ export interface GbgRegion {
 let roofMaterial: THREE.MeshLambertMaterial | null = null;
 /** 지붕 재질은 하나를 같이 써서 합칠 때 드로우콜을 줄인다 (뒷면도 보이게 양면) */
 function roofMat(): THREE.MeshLambertMaterial {
-  return (roofMaterial ??= new THREE.MeshLambertMaterial({ color: 0x4a4e57, side: THREE.DoubleSide }));
+  return (roofMaterial ??= new THREE.MeshLambertMaterial({ map: roofTex(), side: THREE.DoubleSide }));
+}
+
+let doorMaterial: THREE.MeshLambertMaterial | null = null;
+function doorMat(): THREE.MeshLambertMaterial {
+  return (doorMaterial ??= new THREE.MeshLambertMaterial({ map: latticeTex() }));
+}
+let bandMaterial: THREE.MeshLambertMaterial | null = null;
+function bandMat(): THREE.MeshLambertMaterial {
+  return (bandMaterial ??= new THREE.MeshLambertMaterial({ map: dancheongTex() }));
 }
 
 const KO_FONT = '"Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", "Malgun Gothic", sans-serif';
@@ -205,11 +214,11 @@ function building(o: BuildingOpts): THREE.Group {
     }
   }
   // 문 (앞면 가운데 3칸)
-  const door = new THREE.Mesh(new THREE.BoxGeometry(o.w * 0.45, o.h * 0.75, 0.2), lambert(0x8a3b2a));
+  const door = new THREE.Mesh(new THREE.BoxGeometry(o.w * 0.45, o.h * 0.75, 0.2), doorMat());
   door.position.set(0, y0 + o.h * 0.4, -(o.d / 2 + 0.05));
   g.add(door);
   // 단청 띠
-  const band = new THREE.Mesh(new THREE.BoxGeometry(o.w + 0.4, 0.55, o.d + 0.4), lambert(C.green));
+  const band = new THREE.Mesh(new THREE.BoxGeometry(o.w + 0.4, 0.55, o.d + 0.4), bandMat());
   band.position.y = y0 + o.h + 0.28;
   g.add(band);
   // 지붕
@@ -388,4 +397,65 @@ function shopSign(text: string, bg: string): THREE.CanvasTexture {
   g.textBaseline = 'middle';
   g.fillText(text, 128, 38);
   return toTex(c);
+}
+
+/** 기와: 가로 줄(암키와 골) + 세로 이음 */
+function roofTex(): THREE.CanvasTexture {
+  const [c, g] = canvas(64, 64);
+  g.fillStyle = '#4a4e57';
+  g.fillRect(0, 0, 64, 64);
+  g.fillStyle = '#383c44';
+  for (let x = 0; x < 64; x += 8) g.fillRect(x, 0, 3, 64);
+  g.fillStyle = '#5b606b';
+  for (let x = 4; x < 64; x += 8) g.fillRect(x, 0, 1, 64);
+  g.fillStyle = 'rgba(0,0,0,0.25)';
+  for (let y = 0; y < 64; y += 16) g.fillRect(0, y, 64, 2);
+  const t = toTex(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+
+/** 문살 격자 문 */
+function latticeTex(): THREE.CanvasTexture {
+  const [c, g] = canvas(64, 64);
+  g.fillStyle = '#e9dcc0';
+  g.fillRect(0, 0, 64, 64);
+  g.strokeStyle = '#7a3b28';
+  g.lineWidth = 3;
+  for (let i = 0; i <= 64; i += 16) {
+    g.beginPath();
+    g.moveTo(i, 0);
+    g.lineTo(i, 64);
+    g.moveTo(0, i);
+    g.lineTo(64, i);
+    g.stroke();
+  }
+  g.strokeRect(1, 1, 62, 62);
+  return toTex(c);
+}
+
+/** 단청 띠: 청록 바탕에 붉은·흰 마름모 */
+function dancheongTex(): THREE.CanvasTexture {
+  const [c, g] = canvas(64, 32);
+  g.fillStyle = '#2f7f6d';
+  g.fillRect(0, 0, 64, 32);
+  g.fillStyle = '#c0392b';
+  for (let x = 0; x < 64; x += 16) {
+    g.beginPath();
+    g.moveTo(x + 8, 4);
+    g.lineTo(x + 14, 16);
+    g.lineTo(x + 8, 28);
+    g.lineTo(x + 2, 16);
+    g.closePath();
+    g.fill();
+  }
+  g.fillStyle = '#f2e7c9';
+  for (let x = 0; x < 64; x += 16) g.fillRect(x + 7, 14, 3, 4);
+  g.fillStyle = '#d9b44a';
+  g.fillRect(0, 0, 64, 3);
+  g.fillRect(0, 29, 64, 3);
+  const t = toTex(c);
+  t.wrapS = THREE.RepeatWrapping;
+  t.repeat.set(3, 1);
+  return t;
 }

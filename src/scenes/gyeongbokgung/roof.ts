@@ -45,6 +45,10 @@ export function hipRoof(w: number, d: number, over: number, h: number, lift = 0.
   for (let i = 0; i < 8; i++) tri(eave[(i + 1) % 8], eave[i], c);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  // 기와 줄무늬용 평면 UV (위치 기반)
+  const uv: number[] = [];
+  for (let i = 0; i < pos.length; i += 3) uv.push((pos[i] + pos[i + 2]) * 0.35, (pos[i + 1] * 1.4 + pos[i + 2] - pos[i]) * 0.35);
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   g.computeVertexNormals();
   // mergeStatic 은 인덱스 있는 지오메트리만 합칠 수 있어서 순번 인덱스를 붙인다
   g.setIndex(Array.from({ length: pos.length / 3 }, (_, i) => i));
