@@ -39,6 +39,7 @@ export class ExperienceHost {
         exp.enter({
           content: this.frame.content,
           setSubtitle: (t) => this.frame.setSubtitle(t),
+          exit: () => this.close(),
         });
         this.active = exp;
       })

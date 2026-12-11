@@ -77,3 +77,9 @@ export const BUSKING = {
   /** 0..1, 휴대폰 스피커 기준 작게 */
   volume: 0.16,
 } as const;
+
+export const VARIETY = {
+  cellW: 0.56,
+  cellH: 0.58,
+  shelfBaseY: 0.3,
+} as const;

@@ -1,10 +1,11 @@
 import * as THREE from 'three';
-import { COSMETICS, EXPERIENCE } from '../config';
+import { COSMETICS } from '../config';
 import { ScanSheet } from '../ui/scanSheet';
 import type { Spot } from '../world/spots';
 import { PRODUCTS, SCAN_FOOTNOTE, type Product, type ProductShape } from './cosmeticsData';
 import type { Experience, ExperienceContext } from './experience';
-import { Shelf, createShopRoom } from './room';
+import { Shelf, createShopRoom, fitShelfCamera } from './room';
+import { TapPicker } from './tapPicker';
 
 interface ProductItem {
   data: Product;
@@ -30,21 +31,15 @@ export class CosmeticsShop implements Experience {
   private readonly shelf: Shelf;
   private readonly items: ProductItem[];
   private readonly hitboxes: THREE.Mesh[];
-  private readonly raycaster = new THREE.Raycaster();
-  private readonly ndc = new THREE.Vector2();
+  private readonly picker: TapPicker;
   private readonly camBase = new THREE.Vector3();
-  private readonly tmp = new THREE.Vector3();
   private selected: ProductItem | null = null;
   private readonly scanned = new Set<string>();
   private ctx: ExperienceContext | null = null;
   private sheet: ScanSheet | null = null;
   private scanTimer = 0;
-  private down: { id: number; x: number; y: number } | null = null;
 
-  constructor(
-    private readonly canvas: HTMLCanvasElement,
-    spot: Spot,
-  ) {
+  constructor(canvas: HTMLCanvasElement, spot: Spot) {
     this.title = spot.label;
     this.scene = createShopRoom({ accent: spot.color });
     this.shelf = new Shelf(COSMETICS.cellW, COSMETICS.cellH, COSMETICS.shelfBaseY, 3, 0xffffff);
@@ -62,6 +57,11 @@ export class CosmeticsShop implements Experience {
       return { data, group, hitbox, home: new THREE.Vector3(), pick: 0 };
     });
     this.hitboxes = this.items.map((i) => i.hitbox);
+    this.picker = new TapPicker(canvas, this.camera, (hit) => {
+      if (this.sheet?.current === 'scanning') return;
+      this.select(this.items.find((it) => it.hitbox === hit) ?? null);
+    });
+    this.picker.targets = this.hitboxes;
   }
 
   enter(ctx: ExperienceContext): void {
@@ -70,16 +70,12 @@ export class CosmeticsShop implements Experience {
     this.sheet.onScan(() => this.scan());
     this.sheet.onClose(() => this.select(null));
     this.updateSubtitle();
-    this.canvas.addEventListener('pointerdown', this.onDown);
-    this.canvas.addEventListener('pointerup', this.onUp);
-    this.canvas.addEventListener('pointercancel', this.onCancel);
+    this.picker.attach();
   }
 
   leave(): void {
     window.clearTimeout(this.scanTimer);
-    this.canvas.removeEventListener('pointerdown', this.onDown);
-    this.canvas.removeEventListener('pointerup', this.onUp);
-    this.canvas.removeEventListener('pointercancel', this.onCancel);
+    this.picker.detach();
     this.select(null);
     for (const it of this.items) it.pick = 0;
     this.sheet = null;
@@ -121,50 +117,15 @@ export class CosmeticsShop implements Experience {
     cam.updateProjectionMatrix();
 
     // 선반이 들어갈 화면 영역: 세로는 위쪽(아래는 시트), 가로는 왼쪽(오른쪽은 시트)
-    const fracW = portrait ? 0.9 : 0.5;
-    const fracH = portrait ? 0.52 : 0.78;
-    const centerFromLeft = portrait ? 0.5 : 0.3;
-    const centerFromTop = portrait ? 0.36 : 0.54;
-
-    const tanV = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
-    const bottom = COSMETICS.shelfBaseY - 0.25;
-    const top = this.shelf.top + 0.1;
-    const needW = this.shelf.width + 0.3;
-    const dist = Math.max(needW / (2 * tanV * cam.aspect * fracW), (top - bottom) / (2 * tanV * fracH));
-    const visH = 2 * dist * tanV;
-    const visW = visH * cam.aspect;
-    this.camBase.set(
-      (0.5 - centerFromLeft) * visW,
-      (top + bottom) / 2 - (0.5 - centerFromTop) * visH,
-      dist,
+    fitShelfCamera(
+      cam,
+      this.shelf,
+      COSMETICS.shelfBaseY,
+      portrait
+        ? { fracW: 0.9, fracH: 0.52, centerFromLeft: 0.5, centerFromTop: 0.36 }
+        : { fracW: 0.5, fracH: 0.78, centerFromLeft: 0.3, centerFromTop: 0.54 },
+      this.camBase,
     );
-  }
-
-  // ---------- 탭 ----------
-  private readonly onDown = (e: PointerEvent) => {
-    if (!e.isPrimary) return;
-    this.down = { id: e.pointerId, x: e.clientX, y: e.clientY };
-  };
-
-  private readonly onCancel = () => {
-    this.down = null;
-  };
-
-  private readonly onUp = (e: PointerEvent) => {
-    const d = this.down;
-    this.down = null;
-    if (!d || d.id !== e.pointerId) return;
-    if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > EXPERIENCE.tapSlopPx) return;
-    if (this.sheet?.current === 'scanning') return;
-    this.select(this.pickAt(e.clientX, e.clientY));
-  };
-
-  private pickAt(clientX: number, clientY: number): ProductItem | null {
-    const rect = this.canvas.getBoundingClientRect();
-    this.ndc.set(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
-    this.raycaster.setFromCamera(this.ndc, this.camera);
-    const hit = this.raycaster.intersectObjects(this.hitboxes, false)[0];
-    return hit ? this.items.find((it) => it.hitbox === hit.object) ?? null : null;
   }
 
   private select(item: ProductItem | null): void {
@@ -179,11 +140,8 @@ export class CosmeticsShop implements Experience {
     const item = this.selected;
     const sheet = this.sheet;
     if (!item || !sheet) return;
-    const p = this.tmp.copy(item.group.position);
-    p.y += COSMETICS.cellH * 0.4;
-    p.project(this.camera);
-    const rect = this.canvas.getBoundingClientRect();
-    sheet.showScanning((p.x * 0.5 + 0.5) * rect.width, (-p.y * 0.5 + 0.5) * rect.height);
+    const p = this.picker.toScreen(item.hitbox.getWorldPosition(new THREE.Vector3()));
+    sheet.showScanning(p.x, p.y);
     this.scanTimer = window.setTimeout(() => {
       if (this.selected !== item || this.sheet !== sheet) return;
       this.scanned.add(item.data.id);

@@ -35,15 +35,21 @@ src/
   interiors/         # Enter/Watch 로 들어가는 "체험" 화면 (3D 쪽)
     experience.ts    # Experience 인터페이스 (scene, camera, enter/leave/update/resize)
     host.ts          # 열기/닫기 + 페이드 전환. 열려 있으면 main 루프가 체험 scene 을 그림
-    room.ts          # 가게 내부 공통: 방(바닥·벽·조명) + 칸 수 바뀌는 선반
+    room.ts          # 가게 내부 공통: 방(바닥·벽·조명) + 칸 수 바뀌는 선반 + 카메라 맞춤
+    tapPicker.ts     # 캔버스 탭 → 3D 물체 선택 (Raycaster 는 visible 무시: 숨긴 건 targets 에서 빼기)
     cosmetics.ts     # 화장품 가게: 상품 탭 → Scan with KOIN → 영어 카드
     cosmeticsData.ts # 상품 데이터(한글 라벨/영어 설명) + 데모 문구(팀 확인 필요)
+    variety.ts       # 생활용품 가게: 선반 3D + 미니게임 연결
     busking.ts       # 버스킹 Watch: 거리 씬 그대로, 카메라만 관객석으로
     buskerMusic.ts   # WebAudio 로 만든 배경음 (파일 없음, 탭 이후에만 재생)
+  minigames/         # 게임 규칙만 (DOM·3D 없음)
+    budgetGame.ts    # 60초 · ₩10,000 여행 필수품 담기: 상태, 점수, 등급
+    varietyItems.ts  # 상품 데이터 + 쿠폰 미리보기 문구(팀 확인 필요)
   ui/
     hud.ts           # 진행도, 안내 문구, Enter/Watch 버튼, 토스트
     experienceFrame.ts # 체험 화면 공통 틀: Exit 버튼, 제목, 페이드
     scanSheet.ts     # 화장품 가게 하단 시트 + 스캔 뷰파인더
+    budgetHud.ts     # 미니게임 화면: 시작 카드, 타이머·예산, 장바구니, 결과·쿠폰
     styles.css
 public/
   _headers           # Cloudflare Pages 캐시 헤더

@@ -8,6 +8,7 @@ import { BuskingShow } from './interiors/busking';
 import { CosmeticsShop } from './interiors/cosmetics';
 import type { Experience } from './interiors/experience';
 import { ExperienceHost } from './interiors/host';
+import { VarietyStore } from './interiors/variety';
 import { CameraRig } from './player/cameraRig';
 import { Player } from './player/player';
 import { Tour } from './tour/tour';
@@ -87,6 +88,7 @@ function start() {
   const busking = new BuskingShow(scene, spotById('busking'));
   const factories: Record<string, () => Experience> = {
     cosmetics: () => new CosmeticsShop(renderer.domElement, spotById('cosmetics')),
+    variety: () => new VarietyStore(renderer.domElement, spotById('variety')),
     busking: () => busking,
   };
   const built = new Map<string, Experience>(); // 한 번 만든 체험은 재사용
@@ -123,7 +125,7 @@ function start() {
     if (!exp) {
       const make = factories[spot.id];
       if (!make) {
-        // TODO(2-b, 2-c): 생활용품 가게 미니게임, 사진 부스
+        // TODO(2-c): 사진 부스
         tour.markVisited(spot);
         hud.setProgress(tour.visited.size, SPOTS.length);
         hud.toast(tour.isComplete ? "You've walked the whole block!" : `${spot.label}: coming soon`);

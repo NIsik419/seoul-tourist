@@ -131,3 +131,39 @@ export class Shelf {
     return this.baseY + this.layout.rows * this.cellH;
   }
 }
+
+/** 선반이 화면의 어느 영역에 들어갈지 (0..1, 화면 비율) */
+export interface ShelfFrame {
+  fracW: number;
+  fracH: number;
+  centerFromLeft: number;
+  centerFromTop: number;
+}
+
+/**
+ * 정면을 똑바로 보는 카메라로 선반 전체가 frame 영역에 들어가게 위치를 구한다.
+ * 카메라는 out 위치에서 (out.x, out.y, 0) 을 바라보면 된다.
+ */
+export function fitShelfCamera(
+  cam: THREE.PerspectiveCamera,
+  shelf: Shelf,
+  baseY: number,
+  frame: ShelfFrame,
+  out: THREE.Vector3,
+): THREE.Vector3 {
+  const tanV = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
+  const bottom = baseY - 0.25;
+  const top = shelf.top + 0.1;
+  const needW = shelf.width + 0.3;
+  const dist = Math.max(
+    needW / (2 * tanV * cam.aspect * frame.fracW),
+    (top - bottom) / (2 * tanV * frame.fracH),
+  );
+  const visH = 2 * dist * tanV;
+  const visW = visH * cam.aspect;
+  return out.set(
+    (0.5 - frame.centerFromLeft) * visW,
+    (top + bottom) / 2 - (0.5 - frame.centerFromTop) * visH,
+    dist,
+  );
+}

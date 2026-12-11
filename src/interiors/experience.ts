@@ -5,6 +5,8 @@ export interface ExperienceContext {
   /** 체험 전용 UI 를 넣는 칸 (화면 전체, 기본 pointer-events: none) */
   content: HTMLElement;
   setSubtitle(text: string): void;
+  /** 체험 안의 "Done" 같은 버튼에서 거리로 돌아갈 때 (Exit 버튼과 같음) */
+  exit(): void;
 }
 
 /**
