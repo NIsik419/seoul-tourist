@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { createSpotMarkers, type Spot, type SpotMarkers } from '../../world/spots';
 import { lambert } from '../../world/materials';
 import { mergeStatic } from '../../world/mergeStatic';
+import { createPedestrians } from '../../world/pedestrians';
 import type { Obstacle } from '../../world/stalls';
 import { hipRoof } from './roof';
 
@@ -26,7 +27,7 @@ export interface GbgRegion {
   spots: Spot[];
   obstacles: Obstacle[];
   markers: SpotMarkers;
-  update(time: number): void;
+  update(dt: number, time: number, visited: ReadonlySet<string>): void;
 }
 
 let roofMaterial: THREE.MeshLambertMaterial | null = null;
@@ -136,6 +137,15 @@ export function createGyeongbokgung(): GbgRegion {
   }
 
   scene.add(mergeStatic(solid));
+  // 한복 입은 관람객들 (분홍·하늘·노랑·연두 …)
+  const visitors = createPedestrians({
+    count: 12,
+    lanes: [-1.6, -0.6, 0.6, 1.6],
+    minX: -64,
+    maxX: 76,
+    outfit: [0xf2a1b8, 0x8ecae6, 0xf6d365, 0xa8d8a0, 0xd9b3f2, 0xffffff, 0xf48c6b],
+  });
+  scene.add(visitors.group);
   const markers = createSpotMarkers(GBG_SPOTS);
   scene.add(markers.group);
 
@@ -144,8 +154,9 @@ export function createGyeongbokgung(): GbgRegion {
     spots: GBG_SPOTS,
     obstacles,
     markers,
-    update(time) {
-      markers.update(time, new Set());
+    update(dt, time, visited) {
+      markers.update(time, visited);
+      visitors.update(dt, time);
     },
   };
 }

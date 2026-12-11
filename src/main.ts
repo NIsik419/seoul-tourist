@@ -350,7 +350,7 @@ function start() {
     const next = tour.nextSpot();
     arrow.update(time, player.position, next ? tour.pointOf(next) : null);
     if (region === 'hongdae') markers.update(time, tour.visited);
-    else gbg?.markers.update(time, tour.visited);
+    else gbg?.update(dt, time, tour.visited);
     hud.setNearbySpot(tour.nearbySpot(player.position));
     if (!firstMove) {
       hud.setHint(next ? `Next: ${next.label}` : 'Tour complete!');
