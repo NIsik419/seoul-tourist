@@ -220,11 +220,15 @@ function sidewalkTexture(): THREE.CanvasTexture {
 }
 
 function plazaTex(): THREE.CanvasTexture {
+  // 분홍·붉은 보도블록 (2색 번갈아, 줄눈 밝게)
   const t = tex(128, 128, (g) => {
-    g.fillStyle = '#5c5a60';
+    g.fillStyle = '#d9c3c0';
     g.fillRect(0, 0, 128, 128);
-    g.fillStyle = '#6e6b72';
-    for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) g.fillRect(k * 32 + 1, r * 32 + 1, 30, 30);
+    const cols = ['#d98a8f', '#c9575f', '#e3a3a6', '#c9575f'];
+    for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) {
+      g.fillStyle = cols[(r + k) % 4];
+      g.fillRect(k * 32 + 1, r * 32 + 1, 30, 30);
+    }
   });
   t.repeat.set(7, 5);
   return t;

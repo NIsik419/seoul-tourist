@@ -32,6 +32,7 @@ src/
     street.ts        # 바닥, 인도, 임시 건물 (InstancedMesh) + 건물 배치 buildingLayout()
     signs.ts         # 한글 네온 세로·가로 간판 (아틀라스 1장 + 합친 메쉬 1개 = 드로우콜 1)
     mural.ts         # 버스킹 광장 골목 벽화 (코드로 그린 그래피티)
+    buskingPlaza.ts  # 버스킹 광장: 바닥에 그린 원형 무대, 곡선 나무 관람석, 박스 벤치, 가로수, 파란 표지판·분홍 CCTV 기둥
     stalls.ts        # 붕어빵·호떡 노점, 편의점 + 파라솔 테이블, 충돌 원(Obstacle)
     mergeStatic.ts   # 움직이지 않는 소품을 재질별로 합쳐 드로우콜 절약
     foodArt.ts       # 길거리 음식 일러스트 (캔버스로 직접 그림, 사진·외부 이미지 없음)

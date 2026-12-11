@@ -30,6 +30,7 @@ import { createMurals } from './world/mural';
 import { createPedestrians } from './world/pedestrians';
 import { createSigns } from './world/signs';
 import { createBbqFront } from './world/bbqFront';
+import { createBuskingPlaza } from './world/buskingPlaza';
 import { mergeStatic } from './world/mergeStatic';
 import { createFacades } from './world/facades';
 import { createMenuBoards } from './world/menuBoards';
@@ -105,6 +106,7 @@ function start() {
     menuBoards.mesh,
     createSigns(SPOTS, { keepClear: stalls.keepClear }),
     createMurals(SPOTS.find((s) => s.kind === 'stage')!),
+    createBuskingPlaza(SPOTS.find((s) => s.kind === 'stage')!),
     createStringLights(),
     pedestrians.group,
   );

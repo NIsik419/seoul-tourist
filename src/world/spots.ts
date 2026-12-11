@@ -78,13 +78,7 @@ export function createSpotMarkers(spots: Spot[]): SpotMarkers {
       sign.position.set(0, 4.2, -0.05);
       root.add(door, awning, sign);
     } else {
-      // 무대: 광장 안쪽 바닥 플랫폼 + 뒤 배경판
-      const stage = new THREE.Mesh(new THREE.BoxGeometry(6, 0.5, 3.5), accent);
-      stage.position.set(0, 0.25, 2.5);
-      const backdrop = new THREE.Mesh(new THREE.BoxGeometry(6, 3, 0.2), doorMat);
-      backdrop.position.set(0, 1.5, 4.3);
-      sign.position.set(0, 3.6, 4.15);
-      root.add(stage, backdrop, sign);
+      // 무대: 원형 무대·관람석·표지판은 buskingPlaza.ts 가 만든다
     }
     group.add(root);
 
