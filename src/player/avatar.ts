@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createArm, createFigure, type Figure } from './outfit';
 
 /**
  * 사진 부스용 포즈 캐릭터 (임시 도형, 거리 캐릭터와 같은 색).
@@ -80,33 +81,20 @@ const POSES: Record<PoseId, Pose> = {
   },
 };
 
-const SHOULDER_X = 0.36;
-const SHOULDER_Y = 1.2;
-const UPPER = 0.3;
-const FORE = 0.3;
-
 class Arm {
-  readonly shoulder = new THREE.Group();
-  readonly elbow = new THREE.Group();
-  readonly hand = new THREE.Group();
+  readonly shoulder: THREE.Group;
+  readonly elbow: THREE.Group;
+  readonly hand: THREE.Group;
   readonly cur: ArmPose = { ...DOWN };
 
   constructor(
+    fig: Figure,
     private readonly side: 1 | -1,
-    sleeve: THREE.Material,
-    skin: THREE.Material,
   ) {
-    const upperGeo = new THREE.CapsuleGeometry(0.09, UPPER - 0.1, 3, 8);
-    const upper = new THREE.Mesh(upperGeo, sleeve);
-    upper.position.y = -UPPER / 2;
-    this.elbow.position.y = -UPPER;
-    const fore = new THREE.Mesh(upperGeo, sleeve);
-    fore.position.y = -FORE / 2;
-    this.hand.position.y = -FORE - 0.04;
-    this.hand.add(new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 8), skin));
-    this.elbow.add(fore, this.hand);
-    this.shoulder.add(upper, this.elbow);
-    this.shoulder.position.set(side * SHOULDER_X, SHOULDER_Y, 0);
+    const a = createArm(fig, side);
+    this.shoulder = a.shoulder;
+    this.elbow = a.elbow;
+    this.hand = a.hand;
   }
 
   apply(target: ArmPose, k: number): void {
@@ -122,8 +110,8 @@ class Arm {
 
 export class Avatar {
   readonly object = new THREE.Group();
-  private readonly body = new THREE.Group();
-  private readonly head = new THREE.Group();
+  private readonly body: THREE.Group;
+  private readonly head: THREE.Group;
   private readonly armR: Arm;
   private readonly armL: Arm;
   private readonly props = new Map<string, THREE.Sprite>();
@@ -134,32 +122,11 @@ export class Avatar {
   private poseTime = 0;
 
   constructor() {
-    const jacket = new THREE.MeshLambertMaterial({ color: 0xff6b6b });
-    const skin = new THREE.MeshLambertMaterial({ color: 0xffffff });
-    const dark = new THREE.MeshLambertMaterial({ color: 0x2b2d42 });
-
-    const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.32, 0.7, 4, 12), jacket);
-    torso.position.y = 0.75;
-
-    const face = new THREE.Mesh(new THREE.SphereGeometry(0.26, 16, 12), skin);
-    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.275, 16, 8, 0, Math.PI * 2, 0, Math.PI * 0.45), jacket);
-    cap.position.y = 0.02;
-    const brim = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.04, 0.22), jacket);
-    brim.position.set(0, 0.1, 0.25);
-    const eyeGeo = new THREE.SphereGeometry(0.035, 8, 6);
-    const eyeL = new THREE.Mesh(eyeGeo, dark);
-    eyeL.position.set(-0.09, 0.0, 0.235);
-    const eyeR = eyeL.clone();
-    eyeR.position.x = 0.09;
-    const smile = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.012, 4, 12, Math.PI), dark);
-    smile.rotation.z = Math.PI;
-    smile.position.set(0, -0.08, 0.245);
-    this.head.add(face, cap, brim, eyeL, eyeR, smile);
-    this.head.position.y = 1.58;
-
-    this.armR = new Arm(1, jacket, skin);
-    this.armL = new Arm(-1, jacket, skin);
-    this.body.add(torso, this.head, this.armR.shoulder, this.armL.shoulder);
+    const fig = createFigure();
+    this.body = fig.root;
+    this.head = fig.head;
+    this.armR = new Arm(fig, 1);
+    this.armL = new Arm(fig, -1);
 
     // 바닥 그림자 원판
     const blob = new THREE.Mesh(

@@ -2,13 +2,14 @@ import * as THREE from 'three';
 import { PLAYER } from '../config';
 import type { MoveVector } from '../controls/input';
 import type { Obstacle } from '../world/stalls';
+import { createArm, createFigure, type Figure } from './outfit';
 
 /** 카메라가 거리 방향(+x)을 보고 있으므로 입력 "앞"은 +x, "오른쪽"은 +z */
 const FORWARD = new THREE.Vector3(1, 0, 0);
 const RIGHT = new THREE.Vector3(0, 0, 1);
 
 /**
- * 3인칭 캐릭터. 지금은 캡슐 + 머리 임시 도형.
+ * 3인칭 캐릭터. 몸·옷은 outfit.ts (홍대 스트릿 패션 임시 도형).
  * GLB 로 바꿀 때는 `body` 그룹 안만 교체하면 된다.
  */
 export class Player {
@@ -16,21 +17,18 @@ export class Player {
   private readonly body = new THREE.Group();
   private readonly velocity = new THREE.Vector3();
   private heading = 0;
+  private readonly fig: Figure;
+  private readonly arms: THREE.Group[];
   private walkTime = 0;
 
   constructor(private readonly obstacles: readonly Obstacle[] = []) {
     this.object.name = 'player';
-    const skin = new THREE.MeshLambertMaterial({ color: 0xffffff });
-    const jacket = new THREE.MeshLambertMaterial({ color: 0xff6b6b });
-
-    const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.32, 0.7, 4, 10), jacket);
-    torso.position.y = 0.75;
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 10), skin);
-    head.position.y = 1.55;
-    // 바라보는 방향 표시용 (가방/모자 자리)
-    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.06, 0.3), jacket);
-    cap.position.set(0.2, 1.68, 0);
-    this.body.add(torso, head, cap);
+    // outfit 은 +z 를 보게 만들어져 있으므로 +x(진행 방향)로 돌려 붙인다
+    this.fig = createFigure();
+    this.fig.root.rotation.y = Math.PI / 2;
+    this.arms = [createArm(this.fig, 1).shoulder, createArm(this.fig, -1).shoulder];
+    this.arms.forEach((a, i) => (a.rotation.z = (i === 0 ? 1 : -1) * 0.12));
+    this.body.add(this.fig.root);
 
     // 그림자 대신 바닥 원판 (실시간 그림자는 모바일에서 비쌈)
     const blob = new THREE.Mesh(
@@ -58,16 +56,29 @@ export class Player {
     p.addScaledVector(this.velocity, dt);
     p.x = THREE.MathUtils.clamp(p.x, PLAYER.minX, PLAYER.maxX);
     p.z = THREE.MathUtils.clamp(p.z, -PLAYER.maxAbsZ, PLAYER.maxAbsZ);
-    // 노점·테이블: 원 밖으로 밀어내기 (미끄러지듯 돌아감)
+    // 노점·테이블: 원 밖으로 밀어내고, 정면으로 부딪히면 길 가운데 쪽으로 비켜 가게 한다
     for (const o of this.obstacles) {
       const dx = p.x - o.x;
       const dz = p.z - o.z;
       const min = o.r + PLAYER.radius;
       const d2 = dx * dx + dz * dz;
-      if (d2 < min * min && d2 > 1e-6) {
-        const d = Math.sqrt(d2);
-        p.x = o.x + (dx / d) * min;
-        p.z = o.z + (dz / d) * min;
+      if (d2 >= min * min || d2 < 1e-6) continue;
+      const d = Math.sqrt(d2);
+      const nx = dx / d;
+      const nz = dz / d;
+      p.x = o.x + nx * min;
+      p.z = o.z + nz * min;
+      const v = Math.hypot(this.velocity.x, this.velocity.z);
+      if (v > 0.01 && (this.velocity.x * nx + this.velocity.z * nz) / v < -0.5) {
+        // 접선 방향 중 길 가운데(z→0)를 향하는 쪽으로 미끄러지기
+        let tx = -nz;
+        let tz = nx;
+        if (tz * -Math.sign(o.z || 1) < 0) {
+          tx = -tx;
+          tz = -tz;
+        }
+        p.x += tx * v * dt * 0.9;
+        p.z += tz * v * dt * 0.9;
       }
     }
 
@@ -80,8 +91,13 @@ export class Player {
       this.walkTime = 0;
     }
     this.body.rotation.y = this.heading;
-    // 걷기 흔들림 (애니메이션 들어오기 전 임시)
-    this.body.position.y = Math.abs(Math.sin(this.walkTime)) * 0.08 * speed01;
+    // 걷기: 다리·팔 흔들기 + 위아래 (애니메이션 들어오기 전 임시)
+    const swing = Math.sin(this.walkTime) * 0.55 * speed01;
+    this.fig.legL.rotation.x = swing;
+    this.fig.legR.rotation.x = -swing;
+    this.arms[0].rotation.x = swing * 0.8;
+    this.arms[1].rotation.x = -swing * 0.8;
+    this.body.position.y = Math.abs(Math.sin(this.walkTime)) * 0.06 * speed01;
   }
 }
 

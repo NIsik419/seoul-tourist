@@ -113,5 +113,5 @@ export const PHOTO = {
   /** 카메라 거리, 사진 안에 들어갈 캐릭터 높이 범위 */
   cameraDistance: 6,
   subjectBottom: -0.05,
-  subjectTop: 2.75,
+  subjectTop: 2.95,
 } as const;

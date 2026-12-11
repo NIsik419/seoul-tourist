@@ -27,6 +27,7 @@ import { SPOTS, createSpotMarkers, type Spot } from './world/spots';
 import { createMurals } from './world/mural';
 import { createPedestrians } from './world/pedestrians';
 import { createSigns } from './world/signs';
+import { createMenuBoards } from './world/menuBoards';
 import { createStalls } from './world/stalls';
 import { createStreet } from './world/street';
 import { createStringLights } from './world/stringLights';
@@ -83,15 +84,17 @@ function start() {
   // 홍대 분위기: 노점·편의점 테라스, 네온 간판, 벽화, 전구 줄, 행인
   const stalls = createStalls();
   const pedestrians = createPedestrians();
+  const menuBoards = createMenuBoards();
   scene.add(
     stalls.group,
+    menuBoards.mesh,
     createSigns(SPOTS, { keepClear: stalls.keepClear }),
     createMurals(SPOTS.find((s) => s.kind === 'stage')!),
     createStringLights(),
     pedestrians.group,
   );
 
-  const player = new Player(stalls.obstacles);
+  const player = new Player([...stalls.obstacles, ...menuBoards.obstacles]);
   scene.add(player.object);
 
   const arrow = new GuideArrow();

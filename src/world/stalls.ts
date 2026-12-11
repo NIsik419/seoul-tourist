@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { BUILDING_FRONT_Z } from '../config';
+import { mergeStatic } from './mergeStatic';
+import { drawFood, type FoodKind } from './foodArt';
 
 /** 캐릭터가 통과하지 못하는 원 (x, z, 반지름) */
 export interface Obstacle {
@@ -29,7 +31,7 @@ export function createStalls(): StreetStalls {
   const steam: { s: THREE.Sprite; base: THREE.Vector3; phase: number }[] = [];
   const steamMat = new THREE.SpriteMaterial({ map: softDot(), transparent: true, depthWrite: false, opacity: 0.5 });
 
-  const cart = (x: number, side: 1 | -1, title: string, price: string, color: number) => {
+  const cart = (x: number, side: 1 | -1, title: string, price: string, color: number, food: FoodKind) => {
     const root = new THREE.Group();
     root.position.set(x, 0, side * (BUILDING_FRONT_Z - 1.5));
     root.rotation.y = side === 1 ? Math.PI : 0; // 로컬 +z 가 길 가운데를 향함
@@ -72,7 +74,7 @@ export function createStalls(): StreetStalls {
     // 길 쪽 간판 + 다가오는 사람이 보는 세로 깃발(-x 방향)
     const sign = new THREE.Mesh(
       new THREE.PlaneGeometry(2.2, 0.55),
-      new THREE.MeshBasicMaterial({ map: stallSign(title, price) }),
+      new THREE.MeshBasicMaterial({ map: stallSign(title, price, food) }),
     );
     sign.position.set(0, 2.7, 0.55);
     root.add(sign);
@@ -107,8 +109,8 @@ export function createStalls(): StreetStalls {
     obstacles.push({ x: x - 0.6, z: root.position.z, r: 0.95 }, { x: x + 0.6, z: root.position.z, r: 0.95 });
   };
 
-  cart(-30, -1, '붕어빵', '3개 2,000원', 0xd62828);
-  cart(27, 1, '호떡', '1개 1,500원', 0xe85d04);
+  cart(-30, -1, '붕어빵', '3개 2,000원', 0xd62828, 'bungeoppang');
+  cart(27, 1, '호떡', '1개 1,500원', 0xe85d04, 'hotteok');
 
   // ---- 편의점 (+z 쪽, x=-24) ----
   const storeX = -24;
@@ -155,7 +157,8 @@ export function createStalls(): StreetStalls {
   }
 
   return {
-    group,
+    // 움직이는 김(스프라이트)만 남기고 나머지는 재질별로 합쳐 드로우콜을 줄인다
+    group: mergeStatic(group),
     obstacles,
     keepClear: [{ x: storeX, side, halfWidth: 3.2 }],
     update(_dt, time) {
@@ -194,18 +197,20 @@ function stripes(color: number, n = 8): THREE.CanvasTexture {
   });
 }
 
-function stallSign(title: string, price: string): THREE.CanvasTexture {
+function stallSign(title: string, price: string, food: FoodKind): THREE.CanvasTexture {
   return canvasTex(512, 128, (g) => {
     g.fillStyle = '#fff7e6';
     g.fillRect(0, 0, 512, 128);
+    // 왼쪽에 직접 그린 음식 그림
+    drawFood(g, food, 64, 70, 120);
     g.fillStyle = '#d62828';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.font = `900 72px ${KO_FONT}`;
-    g.fillText(title, 170, 66);
+    g.font = `900 64px ${KO_FONT}`;
+    g.fillText(title, 218, 66, 180);
     g.fillStyle = '#2b2d42';
-    g.font = `800 38px ${KO_FONT}`;
-    g.fillText(price, 390, 68, 220);
+    g.font = `800 34px ${KO_FONT}`;
+    g.fillText(price, 410, 68, 190);
   });
 }
 
