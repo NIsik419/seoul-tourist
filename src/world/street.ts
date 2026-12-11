@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { BUILDING_FRONT_Z, STREET } from '../config';
-import { PLAZA_HALF_WIDTH, type Spot } from './spots';
+import { PLAZA_HALF_WIDTH, POCKET, type Spot } from './spots';
 
 /**
  * 가로로 긴 거리 한 블록: 바닥, 양쪽 인도, 임시 건물 박스.
@@ -52,7 +52,7 @@ export function createStreet(spots: Spot[]): THREE.Group {
     group.add(plaza);
   }
 
-  group.add(createBuildings(stages));
+  group.add(createBuildings(stages, spots));
   return group;
 }
 
@@ -96,22 +96,47 @@ export function buildingLayout(stages: Spot[]): BuildingBox[] {
   return list;
 }
 
-function createBuildings(stages: Spot[]): THREE.InstancedMesh {
+function createBuildings(stages: Spot[], spots: Spot[]): THREE.InstancedMesh {
   const rand = mulberry32(777);
   const palette = [0xc9b7a5, 0x9fa8b8, 0xd9cbb8, 0x7d8597, 0xb5a89a, 0xe0d6c8, 0x8f9aa6].map(
     (c) => new THREE.Color(c),
   );
   const list = buildingLayout(stages);
+  const opens = spots.filter((s) => s.open);
+
+  // 건물 상자 조각: 열린 가게 자리는 홈(1층 앞쪽)을 파서 왼쪽·오른쪽 기둥 + 위층 + 안쪽 벽으로 나눈다
+  interface Part { x: number; y: number; z: number; w: number; h: number; d: number; color: THREE.Color }
+  const parts: Part[] = [];
+  for (const b of list) {
+    const color = palette[Math.floor(rand() * palette.length)];
+    const open = opens.find((o) => o.side === b.side && Math.abs(o.x - b.x) < b.w / 2 + POCKET.halfWidth && !b.plaza);
+    if (!open) {
+      parts.push({ x: b.x, y: 0, z: b.z, w: b.w, h: b.h, d: b.d, color });
+      continue;
+    }
+    const x0 = b.x - b.w / 2;
+    const x1 = b.x + b.w / 2;
+    const p0 = Math.max(x0, open.x - POCKET.halfWidth);
+    const p1 = Math.min(x1, open.x + POCKET.halfWidth);
+    if (p0 - x0 > 0.05) parts.push({ x: (x0 + p0) / 2, y: 0, z: b.z, w: p0 - x0, h: b.h, d: b.d, color });
+    if (x1 - p1 > 0.05) parts.push({ x: (p1 + x1) / 2, y: 0, z: b.z, w: x1 - p1, h: b.h, d: b.d, color });
+    const mx = (p0 + p1) / 2;
+    const mw = p1 - p0;
+    // 위층은 그대로 위에 걸쳐 있다
+    parts.push({ x: mx, y: POCKET.height, z: b.z, w: mw, h: b.h - POCKET.height, d: b.d, color });
+    // 1층 안쪽 벽: 앞쪽 POCKET.depth 만큼 비움
+    parts.push({ x: mx, y: 0, z: b.z + b.side * (POCKET.depth / 2), w: mw, h: POCKET.height, d: b.d - POCKET.depth, color });
+  }
 
   const geo = new THREE.BoxGeometry(1, 1, 1);
   geo.translate(0, 0.5, 0); // 바닥 기준
-  const mesh = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial(), list.length);
+  const mesh = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial(), parts.length);
   mesh.name = 'buildings';
   const m = new THREE.Matrix4();
-  list.forEach((b, i) => {
-    m.makeScale(b.w, b.h, b.d).setPosition(b.x, 0, b.z);
+  parts.forEach((p, i) => {
+    m.makeScale(p.w, p.h, p.d).setPosition(p.x, p.y, p.z);
     mesh.setMatrixAt(i, m);
-    mesh.setColorAt(i, palette[Math.floor(rand() * palette.length)]);
+    mesh.setColorAt(i, p.color);
   });
   mesh.instanceMatrix.needsUpdate = true;
   if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;

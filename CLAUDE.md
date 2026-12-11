@@ -35,6 +35,8 @@ src/
     stalls.ts        # 붕어빵·호떡 노점, 편의점 + 파라솔 테이블, 충돌 원(Obstacle)
     mergeStatic.ts   # 움직이지 않는 소품을 재질별로 합쳐 드로우콜 절약
     foodArt.ts       # 길거리 음식 일러스트 (캔버스로 직접 그림, 사진·외부 이미지 없음)
+    bbqFront.ts      # 1층이 활짝 열린 고깃집 겉모습 (건물에 판 홈 안쪽: 드럼통 불판·덕트·차양·칠판 메뉴)
+    materials.ts     # 단색 재질 공유 (여러 소품 그룹을 mergeStatic 으로 한 번에 합치려고)
     menuBoards.ts    # 식당 메뉴 입간판 + 벽 음식 포스터 (아틀라스 1장, 드로우콜 1)
     sky.ts           # 해 질 녘 하늘 그라데이션(배경 텍스처) + 안개 색
     facades.ts       # 모듈식 건물 정면: 위층 4종 + 1층 가게 앞 4종 (켜진 창문은 emissiveMap)
@@ -54,6 +56,8 @@ src/
     cosmetics.ts     # 화장품 가게: 상품 탭 → Scan with KOIN → 영어 카드
     cosmeticsData.ts # 상품 데이터(한글 라벨/영어 설명) + 데모 문구(팀 확인 필요)
     variety.ts       # 생활용품 가게: 선반 3D + 미니게임 연결
+    restaurant.ts    # 고깃집 내부: 한글 메뉴판 탭 → 영어 메뉴·주문 → 한글 영수증 → 영어 내역 (KOIN 인식 데모)
+    restaurantData.ts # 메뉴·영수증 데이터 (가상 가게, 예시 가격: 팀 확인 필요)
     photoBooth.ts    # 사진 부스: 포즈 → 3-2-1 → 4컷 촬영 → 스트립 → 공유
     busking.ts       # 버스킹 Watch: 거리 씬 그대로, 카메라만 관객석으로
     buskerMusic.ts   # WebAudio 로 만든 배경음 (파일 없음, 탭 이후에만 재생)
@@ -73,6 +77,7 @@ src/
     hud.ts           # 진행도, 안내 문구, Enter/Watch 버튼, 토스트
     miniMap.ts       # 왼쪽 위 미니맵 + 지역 이름 (Hongdae Street / 홍대 걷고싶은거리)
     experienceFrame.ts # 체험 화면 공통 틀: Exit 버튼, 제목, 페이드
+    restaurantUi.ts  # 고깃집 시트: 메뉴 스캔·주문 스텝퍼·한글 영수증 종이·영어 내역·정산
     scanSheet.ts     # 화장품 가게 하단 시트 + 스캔 뷰파인더
     budgetHud.ts     # 미니게임 화면: 시작 카드, 타이머·예산, 장바구니, 결과·쿠폰
     boothUi.ts       # 사진 부스 촬영 화면: 뷰파인더, 4칸, 포즈 버튼, 프레임 색, 카운트다운

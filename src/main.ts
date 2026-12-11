@@ -12,6 +12,7 @@ import { CosmeticsShop } from './interiors/cosmetics';
 import type { Experience } from './interiors/experience';
 import { ExperienceHost } from './interiors/host';
 import { PhotoBooth } from './interiors/photoBooth';
+import { KbbqRestaurant } from './interiors/restaurant';
 import { VarietyStore } from './interiors/variety';
 import { CameraRig } from './player/cameraRig';
 import { Player } from './player/player';
@@ -28,6 +29,8 @@ import { SPOTS, createSpotMarkers, type Spot } from './world/spots';
 import { createMurals } from './world/mural';
 import { createPedestrians } from './world/pedestrians';
 import { createSigns } from './world/signs';
+import { createBbqFront } from './world/bbqFront';
+import { mergeStatic } from './world/mergeStatic';
 import { createFacades } from './world/facades';
 import { createMenuBoards } from './world/menuBoards';
 import { DUSK, duskSkyTexture } from './world/sky';
@@ -91,18 +94,22 @@ function start() {
   const pedestrians = createPedestrians();
   const menuBoards = createMenuBoards();
   const props = createStreetProps();
+  const bbq = createBbqFront(SPOTS.find((s) => s.id === 'bbq')!);
+  // 노점·거리 소품·고깃집은 같은 색 재질을 공유하므로 통째로 다시 합쳐 드로우콜을 줄인다 (김 스프라이트·전선은 그대로)
+  const clutter = mergeStatic(new THREE.Group().add(stalls.group, props.group, bbq.group));
   scene.add(
-    createFacades(SPOTS, { skipStorefront: stalls.keepClear }),
-    stalls.group,
+    createFacades(SPOTS, {
+      skipStorefront: [...stalls.keepClear, ...SPOTS.filter((s) => s.open).map((s) => ({ x: s.x, side: s.side, halfWidth: 3.4 }))],
+    }),
+    clutter,
     menuBoards.mesh,
-    props.group,
     createSigns(SPOTS, { keepClear: stalls.keepClear }),
     createMurals(SPOTS.find((s) => s.kind === 'stage')!),
     createStringLights(),
     pedestrians.group,
   );
 
-  const player = new Player([...stalls.obstacles, ...menuBoards.obstacles, ...props.obstacles]);
+  const player = new Player([...stalls.obstacles, ...menuBoards.obstacles, ...props.obstacles, ...bbq.obstacles]);
   scene.add(player.object);
 
   const arrow = new GuideArrow();
@@ -140,6 +147,7 @@ function start() {
   const factories: Record<string, () => Experience> = {
     cosmetics: () => new CosmeticsShop(renderer.domElement, spotById('cosmetics')),
     variety: () => new VarietyStore(renderer.domElement, spotById('variety')),
+    bbq: () => new KbbqRestaurant(renderer.domElement, spotById('bbq')),
     photo: () =>
       new PhotoBooth(renderer, spotById('photo'), (url) => {
         tour.photo = url;

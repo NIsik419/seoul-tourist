@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { bakeColorsLocal } from '../world/mergeStatic';
 
 /**
  * 캐릭터 몸 + 홍대 스트릿 패션 (임시 도형): 오버사이즈 후디, 와이드 팬츠, 스니커즈, 버킷햇, 크로스백.
@@ -117,6 +118,9 @@ export function createFigure(): Figure {
   brim.rotation.x = 0.08; // 살짝 앞으로 눌러 쓴 느낌
   head.add(face, eyeL, eyeR, smile, crown, band, brim);
   root.add(head);
+
+  // 부위별로 메쉬 하나로 (관절은 그대로): 다리 2 + 머리 1 + 몸통 1
+  for (const g of [legL, legR, head, root]) bakeColorsLocal(g);
 
   return { root, head, legL, legR, shoulderY: 1.42, shoulderX: 0.4, sleeve: m.hoodie, skin: m.skin };
 }

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { BUILDING_FRONT_Z } from '../config';
+import { lambert } from './materials';
 import { mergeStatic } from './mergeStatic';
 import { drawFood, type FoodKind } from './foodArt';
 
@@ -35,9 +36,9 @@ export function createStalls(): StreetStalls {
     const root = new THREE.Group();
     root.position.set(x, 0, side * (BUILDING_FRONT_Z - 1.5));
     root.rotation.y = side === 1 ? Math.PI : 0; // 로컬 +z 가 길 가운데를 향함
-    const red = new THREE.MeshLambertMaterial({ color });
-    const white = new THREE.MeshLambertMaterial({ color: 0xf4f1ea });
-    const dark = new THREE.MeshLambertMaterial({ color: 0x2b2d42 });
+    const red = lambert(color);
+    const white = lambert(0xf4f1ea);
+    const dark = lambert(0x2b2d42);
 
     const body = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.9, 1.0), red);
     body.position.y = 0.55;
@@ -50,7 +51,7 @@ export function createStalls(): StreetStalls {
     // 붕어빵/호떡 (노릇한 납작 타원)
     const pieceGeo = new THREE.SphereGeometry(0.11, 10, 6);
     pieceGeo.scale(1.4, 0.35, 0.9);
-    const gold = new THREE.MeshLambertMaterial({ color: 0xd99a3e });
+    const gold = lambert(0xd99a3e);
     for (let i = 0; i < 8; i++) {
       const p = new THREE.Mesh(pieceGeo, gold);
       p.position.set(-0.6 + (i % 4) * 0.4, 1.17, -0.15 + Math.floor(i / 4) * 0.3);
@@ -92,7 +93,7 @@ export function createStalls(): StreetStalls {
     const vendor = new THREE.Group();
     const apron = new THREE.Mesh(new THREE.CapsuleGeometry(0.28, 0.6, 3, 8), white);
     apron.position.y = 0.7;
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 8), new THREE.MeshLambertMaterial({ color: 0xf1d3b3 }));
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 8), lambert(0xf1d3b3));
     head.position.y = 1.42;
     vendor.add(apron, head);
     vendor.position.set(0.3, 0, -0.95);
@@ -134,9 +135,9 @@ export function createStalls(): StreetStalls {
   group.add(glow, shelfLines, storeSign);
 
   // 파라솔 테이블 3세트
-  const tableMat = new THREE.MeshLambertMaterial({ color: 0x2a9d5c });
-  const chairMat = new THREE.MeshLambertMaterial({ color: 0x3fb871 });
-  const poleMat = new THREE.MeshLambertMaterial({ color: 0xdddddd });
+  const tableMat = lambert(0x2a9d5c);
+  const chairMat = lambert(0x3fb871);
+  const poleMat = lambert(0xdddddd);
   const umbrellaGeo = new THREE.ConeGeometry(1.15, 0.5, 12, 1, true);
   const umbrellaMat = new THREE.MeshLambertMaterial({ map: stripes(0x2a9d5c, 12), side: THREE.DoubleSide });
   for (const tx of [storeX - 2.4, storeX, storeX + 2.4]) {

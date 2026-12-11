@@ -21,10 +21,11 @@ npm run dev
 |---|---|---|
 | 1 | Cosmetics Shop | 한글 라벨 상품 탭 → Scan with KOIN → 영어 설명 카드 |
 | 2 | Variety Store | 60초 · ₩10,000 여행 필수품 담기 → 점수 + 쿠폰 미리보기 |
-| 3 | Photo Booth | 포즈 4번 → KOIN 표기·링크가 들어간 4컷 → 공유/저장 |
-| 4 | Busking Stage | 관객석에서 공연 보기 (WebAudio 배경음) |
+| 3 | K-BBQ Restaurant (삼겹살) | 한글 벽 메뉴판 탭 → KOIN 스캔 → 영어 메뉴 + 주문 → 한글 영수증 → 스캔 → 영어 내역·1/N 정산·팁 안내 |
+| 4 | Photo Booth | 포즈 4번 → KOIN 표기·링크가 들어간 4컷 → 공유/저장 |
+| 5 | Busking Stage | 관객석에서 공연 보기 (WebAudio 배경음) |
 
-4곳을 다 들르면 마무리 화면(다녀온 곳, 4컷, **Get KOIN**)이 뜹니다.
+5곳을 다 들르면 마무리 화면(다녀온 곳, 4컷, **Get KOIN**)이 뜹니다.
 
 거리에는 한글 네온 간판, 붕어빵·호떡 노점, 편의점 파라솔 테이블, 골목 벽화, 전구 줄, 행인이 있고,
 소리(거리 웅성거림, 무대에 가까워질수록 커지는 버스킹, 가게 안 K-pop 풍 배경음)는 첫 탭 이후에 나옵니다.
@@ -45,6 +46,7 @@ npm run dev
 | KOIN 앱 주소 (App Store / Google Play / 웹) | `src/config.ts` `KOIN_LINKS` | 비어 있음 → "coming soon" 안내 |
 | 4컷 사진 아래 KOIN 로고 | `public/brand/koin-logo.png` 넣고 `src/config.ts` `BRAND.logoUrl` | 글자 "KOIN" |
 | AI 카메라 소개 문구 | `src/interiors/cosmeticsData.ts` `SCAN_FOOTNOTE` | 데모라고만 표기 |
+| 고깃집 메뉴·영수증 문구·가격 | `src/interiors/restaurantData.ts` | 가상 가게(삼겹살집)·예시 가격. 실제 KOIN 인식 결과로 교체 |
 | 쿠폰 미리보기 문구 | `src/minigames/varietyItems.ts` `COUPON_PREVIEW` | "Preview only. This is not a real coupon." |
 | 공유 미리보기 이미지 | `public/og.jpg` (1200×630) | 게임 화면으로 만든 임시 이미지 |
 

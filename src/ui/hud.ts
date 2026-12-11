@@ -58,7 +58,7 @@ export class Hud {
     if (spot === this.current) return;
     this.current = spot;
     if (spot) {
-      this.enterLabel.textContent = spot.label;
+      this.enterLabel.textContent = `${spot.label} (${spot.ko})`;
       this.enterBtn.textContent = spot.kind === 'stage' ? 'Watch' : 'Enter';
     }
     this.enterWrap.classList.toggle('visible', spot !== null);

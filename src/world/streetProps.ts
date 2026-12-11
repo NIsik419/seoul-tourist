@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { BUILDING_FRONT_Z, STREET } from '../config';
+import { lambert } from './materials';
 import { mergeStatic } from './mergeStatic';
 import type { Obstacle } from './stalls';
 
@@ -40,6 +41,7 @@ const BALLOONS: { x: number; side: 1 | -1; kind: number }[] = [
   { x: -8, side: 1, kind: 3 },
   { x: 23, side: 1, kind: 2 },
   { x: 16, side: -1, kind: 0 },
+  { x: -6.1, side: -1, kind: 1 },
   { x: 55, side: 1, kind: 3 },
 ];
 
@@ -48,13 +50,6 @@ export function createStreetProps(): StreetProps {
   group.name = 'streetProps';
   const obstacles: Obstacle[] = [];
 
-  // 같은 색은 재질 하나를 같이 써야 mergeStatic 이 한 번에 합친다
-  const mats = new Map<number, THREE.MeshLambertMaterial>();
-  const lambert = (color: number) => {
-    let m = mats.get(color);
-    if (!m) mats.set(color, (m = new THREE.MeshLambertMaterial({ color })));
-    return m;
-  };
   const concrete = lambert(0x9a9893);
   const darkMetal = lambert(0x3a3c42);
   const yellow = lambert(0xf2c12e);
@@ -138,7 +133,7 @@ export function createStreetProps(): StreetProps {
   // ---------- 노란 볼라드 (인도 끝) ----------
   const bollardGeo = new THREE.CylinderGeometry(0.1, 0.11, 0.85, 8);
   const bandGeo = new THREE.CylinderGeometry(0.112, 0.112, 0.1, 8);
-  for (const [x, side] of [[-61, 1], [-59.6, 1], [-31, 1], [-17, 1], [-15.6, 1], [37, 1], [-51, -1], [-49.6, -1], [-7.5, -1], [-6.1, -1], [31, -1], [61, -1]] as const) {
+  for (const [x, side] of [[-61, 1], [-59.6, 1], [-31, 1], [-17, 1], [-15.6, 1], [37, 1], [-51, -1], [-49.6, -1], [-9.6, -1], [-8.2, -1], [31, -1], [61, -1]] as const) {
     const z = side * (CURB + 0.3);
     add(bollardGeo, yellow, x, 0.52, z);
     add(bandGeo, black, x, 0.75, z);
