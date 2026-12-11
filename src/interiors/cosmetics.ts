@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import { COSMETICS } from '../config';
+import { CosmeticsGuide, createCta } from '../ui/cosmeticsGuide';
 import { ScanSheet } from '../ui/scanSheet';
 import type { Spot } from '../world/spots';
 import { PRODUCTS, SCAN_FOOTNOTE, type Product, type ProductShape } from './cosmeticsData';
 import { ShelfTopper, createBasket, createSticker } from './drugstoreDecor';
+import { createZoneWall } from './drugstoreWall';
 import type { Experience, ExperienceContext } from './experience';
 import { Shelf, createShopRoom, fitShelfCamera } from './room';
 import { TapPicker } from './tapPicker';
@@ -41,6 +43,7 @@ export class CosmeticsShop implements Experience {
   private readonly scanned = new Set<string>();
   private ctx: ExperienceContext | null = null;
   private sheet: ScanSheet | null = null;
+  private guide: CosmeticsGuide | null = null;
   private scanTimer = 0;
 
   constructor(canvas: HTMLCanvasElement, spot: Spot) {
@@ -58,7 +61,7 @@ export class CosmeticsShop implements Experience {
     const basket = createBasket();
     basket.position.set(0.55, 0, 1.25);
     basket.rotation.y = -0.4;
-    this.scene.add(this.shelf.group, this.topper.group, basket);
+    this.scene.add(createZoneWall(), this.shelf.group, this.topper.group, basket);
 
     const hitMat = new THREE.MeshBasicMaterial();
     const hitGeo = new THREE.BoxGeometry(COSMETICS.cellW * 0.9, COSMETICS.cellH * 0.9, 0.5);
@@ -73,7 +76,7 @@ export class CosmeticsShop implements Experience {
     });
     this.hitboxes = this.items.map((i) => i.hitbox);
     this.picker = new TapPicker(canvas, this.camera, (hit) => {
-      if (this.sheet?.current === 'scanning') return;
+      if (this.sheet?.current === 'scanning' || this.guide?.current !== 'products') return;
       this.select(this.items.find((it) => it.hitbox === hit) ?? null);
     });
     this.picker.targets = this.hitboxes;
@@ -82,6 +85,11 @@ export class CosmeticsShop implements Experience {
   enter(ctx: ExperienceContext): void {
     this.ctx = ctx;
     this.sheet = new ScanSheet(ctx.content, SCAN_FOOTNOTE);
+    this.sheet.setCta(createCta('product'));
+    this.guide = new CosmeticsGuide(ctx.content);
+    this.guide.onChange((t) => {
+      if (t !== 'products') this.select(null);
+    });
     this.sheet.onScan(() => this.scan());
     this.sheet.onClose(() => this.select(null));
     this.updateSubtitle();
@@ -93,6 +101,8 @@ export class CosmeticsShop implements Experience {
     this.picker.detach();
     this.select(null);
     for (const it of this.items) it.pick = 0;
+    this.guide?.dispose();
+    this.guide = null;
     this.sheet = null;
     this.ctx = null;
   }
@@ -148,6 +158,7 @@ export class CosmeticsShop implements Experience {
   private select(item: ProductItem | null): void {
     window.clearTimeout(this.scanTimer);
     this.selected = item;
+    this.guide?.setDockVisible(!item);
     if (!this.sheet) return;
     if (item) this.sheet.showLabel(item.data);
     else this.sheet.hide();

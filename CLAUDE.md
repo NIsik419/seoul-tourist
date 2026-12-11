@@ -55,6 +55,8 @@ src/
     tapPicker.ts     # 캔버스 탭 → 3D 물체 선택 (Raycaster 는 visible 무시: 숨긴 건 targets 에서 빼기)
     cosmetics.ts     # 화장품 가게: 상품 탭 → Scan with KOIN → 영어 카드
     cosmeticsData.ts # 상품 데이터(한글 라벨/영어 설명) + 데모 문구(팀 확인 필요)
+    cosmeticsCopy.ts # 화장품 가게 새 문구 한곳에: 탭·앱 유도(CTA)·영수증 데이터·물어볼 말 카드 (팀 확인 필요)
+    drugstoreWall.ts # 화장품 가게 뒷벽: 가상 브랜드 존 5개, 네임플레이트, 모델 광고(그림), 기울어진 테스터 트레이, LED 헤더, CCTV
     variety.ts       # 생활용품 가게: 선반 3D + 미니게임 연결
     restaurant.ts    # 고깃집 내부: 한글 메뉴판 탭 → 영어 메뉴·주문 → 한글 영수증 → 영어 내역 (KOIN 인식 데모)
     restaurantData.ts # 메뉴·영수증 데이터 (가상 가게, 예시 가격: 팀 확인 필요)
@@ -79,6 +81,7 @@ src/
     experienceFrame.ts # 체험 화면 공통 틀: Exit 버튼, 제목, 페이드
     restaurantUi.ts  # 고깃집 시트: 메뉴 스캔·주문 스텝퍼·한글 영수증 종이·영어 내역·정산
     scanSheet.ts     # 화장품 가게 하단 시트 + 스캔 뷰파인더
+    cosmeticsGuide.ts # 화장품 가게 탭 3개: 제품 스캔 / 영수증 스캔 / 직원에게 물어볼 말 (+ 앱 유도 CTA)
     budgetHud.ts     # 미니게임 화면: 시작 카드, 타이머·예산, 장바구니, 결과·쿠폰
     boothUi.ts       # 사진 부스 촬영 화면: 뷰파인더, 4칸, 포즈 버튼, 프레임 색, 카운트다운
     photoResult.ts   # 4컷 결과: Share / Save / Retake / Done

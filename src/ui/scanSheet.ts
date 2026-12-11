@@ -19,6 +19,7 @@ export class ScanSheet {
   private readonly whatEl: HTMLParagraphElement;
   private readonly howEl: HTMLParagraphElement;
   private readonly tipEl: HTMLParagraphElement;
+  private readonly ctaSlot: HTMLDivElement;
   private state: State = 'hidden';
   private scanHandler: (() => void) | null = null;
   private closeHandler: (() => void) | null = null;
@@ -64,12 +65,14 @@ export class ScanSheet {
     again.className = 'btn-secondary';
     again.textContent = 'Scan another product';
     again.addEventListener('click', () => this.closeHandler?.());
+    this.ctaSlot = el('div', 'scan-cta-slot');
     this.resultView.append(
       head,
       this.enEl,
       section('What it is', this.whatEl),
       section('How to use', this.howEl),
       section('Good to know', this.tipEl),
+      this.ctaSlot,
       textEl('p', 'scan-foot', footnote),
       again,
     );
@@ -77,6 +80,11 @@ export class ScanSheet {
     this.sheet.append(close, this.labelView, this.resultView);
     parent.append(this.finder, this.sheet);
     this.setState('hidden');
+  }
+
+  /** 결과 카드 아래에 붙일 앱 유도 박스 */
+  setCta(node: HTMLElement): void {
+    this.ctaSlot.replaceChildren(node);
   }
 
   onScan(handler: () => void): void {
