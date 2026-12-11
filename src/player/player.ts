@@ -1,0 +1,80 @@
+import * as THREE from 'three';
+import { PLAYER } from '../config';
+import type { MoveVector } from '../controls/input';
+
+/** 카메라가 거리 방향(+x)을 보고 있으므로 입력 "앞"은 +x, "오른쪽"은 +z */
+const FORWARD = new THREE.Vector3(1, 0, 0);
+const RIGHT = new THREE.Vector3(0, 0, 1);
+
+/**
+ * 3인칭 캐릭터. 지금은 캡슐 + 머리 임시 도형.
+ * GLB 로 바꿀 때는 `body` 그룹 안만 교체하면 된다.
+ */
+export class Player {
+  readonly object = new THREE.Group();
+  private readonly body = new THREE.Group();
+  private readonly velocity = new THREE.Vector3();
+  private heading = 0;
+  private walkTime = 0;
+
+  constructor() {
+    this.object.name = 'player';
+    const skin = new THREE.MeshLambertMaterial({ color: 0xffffff });
+    const jacket = new THREE.MeshLambertMaterial({ color: 0xff6b6b });
+
+    const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.32, 0.7, 4, 10), jacket);
+    torso.position.y = 0.75;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 10), skin);
+    head.position.y = 1.55;
+    // 바라보는 방향 표시용 (가방/모자 자리)
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.06, 0.3), jacket);
+    cap.position.set(0.2, 1.68, 0);
+    this.body.add(torso, head, cap);
+
+    // 그림자 대신 바닥 원판 (실시간 그림자는 모바일에서 비쌈)
+    const blob = new THREE.Mesh(
+      new THREE.CircleGeometry(0.45, 20).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false }),
+    );
+    blob.position.y = 0.015;
+
+    this.object.add(this.body, blob);
+    this.object.position.set(PLAYER.startX, 0, 0);
+  }
+
+  get position(): THREE.Vector3 {
+    return this.object.position;
+  }
+
+  update(dt: number, input: MoveVector): void {
+    this.velocity
+      .copy(FORWARD)
+      .multiplyScalar(input.y)
+      .addScaledVector(RIGHT, input.x)
+      .multiplyScalar(PLAYER.speed);
+
+    const p = this.object.position;
+    p.addScaledVector(this.velocity, dt);
+    p.x = THREE.MathUtils.clamp(p.x, PLAYER.minX, PLAYER.maxX);
+    p.z = THREE.MathUtils.clamp(p.z, -PLAYER.maxAbsZ, PLAYER.maxAbsZ);
+
+    const speed01 = Math.min(1, Math.hypot(input.x, input.y));
+    if (speed01 > 0.05) {
+      const target = Math.atan2(-this.velocity.z, this.velocity.x);
+      this.heading = dampAngle(this.heading, target, PLAYER.turnSpeed, dt);
+      this.walkTime += dt * (6 + 6 * speed01);
+    } else {
+      this.walkTime = 0;
+    }
+    this.body.rotation.y = this.heading;
+    // 걷기 흔들림 (애니메이션 들어오기 전 임시)
+    this.body.position.y = Math.abs(Math.sin(this.walkTime)) * 0.08 * speed01;
+  }
+}
+
+function dampAngle(current: number, target: number, sharpness: number, dt: number): number {
+  let delta = (target - current) % (Math.PI * 2);
+  if (delta > Math.PI) delta -= Math.PI * 2;
+  if (delta < -Math.PI) delta += Math.PI * 2;
+  return current + delta * (1 - Math.exp(-sharpness * dt));
+}

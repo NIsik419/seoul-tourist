@@ -1,0 +1,52 @@
+// 튜닝 값은 전부 여기에 모은다. 단위: 미터, 초.
+
+export const STREET = {
+  /** 거리 전체 길이 (X축) */
+  length: 140,
+  /** 가운데 보행 도로 폭 */
+  roadWidth: 8,
+  /** 양쪽 인도 폭 */
+  sidewalkWidth: 3,
+} as const;
+
+/** 건물 정면이 시작되는 z 값 (양쪽 대칭) */
+export const BUILDING_FRONT_Z = STREET.roadWidth / 2 + STREET.sidewalkWidth;
+
+export const PLAYER = {
+  speed: 4.5,
+  radius: 0.35,
+  turnSpeed: 12,
+  startX: -62,
+  /** 이동 가능 범위 */
+  minX: -66,
+  maxX: 66,
+  maxAbsZ: BUILDING_FRONT_Z - 0.4,
+} as const;
+
+export const CAMERA = {
+  fov: 55,
+  /** 캐릭터 뒤쪽 거리 */
+  distance: 7.5,
+  height: 5.8,
+  /** 캐릭터보다 살짝 앞을 바라봄 */
+  lookAhead: 4,
+  lookHeight: 0.6,
+  /** 클수록 빨리 따라붙음 */
+  followSharpness: 6,
+} as const;
+
+export const SPOT = {
+  /** 이 반경 안에 들어오면 Enter 버튼 노출 */
+  triggerRadius: 2.2,
+  /** 입구 앞 트리거 지점이 건물에서 떨어진 거리 */
+  triggerOffset: 1.6,
+} as const;
+
+export const RENDER = {
+  maxPixelRatio: 2,
+  /** 이 DPR 이상이면 안티앨리어싱 끔 (고해상도 폰은 체감 차이 적고 비용 큼) */
+  antialiasBelowDpr: 2,
+  fogNear: 25,
+  fogFar: 70,
+  sky: 0x1b1d2a,
+} as const;

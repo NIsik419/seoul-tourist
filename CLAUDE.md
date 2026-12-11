@@ -1,0 +1,69 @@
+# KOIN — Walk Hongdae Before You Go
+
+외국인 여행객이 인스타그램 링크로 들어와 폰 브라우저에서 **3분 안에** 끝내는 싱글플레이 웹 3D 투어.
+홍대 거리 한 블록을 걸으며 가게 입구·버스킹 무대를 미리 둘러본다. KOIN 홍보용.
+
+## 스택
+- Vite + TypeScript + three.js. **React 등 UI 프레임워크 쓰지 않음.** UI 는 순수 DOM + CSS.
+- 정적 빌드만 (`dist/`) → Cloudflare Pages. 서버 코드·API 호출 없음.
+
+## 절대 규칙
+1. **UI 문구는 영어.** 코드 주석·문서는 한국어 OK.
+2. **실제 브랜드 이름·로고 금지.** 코드, 텍스처, 간판, 파일명, 커밋 메시지 모두. "Cosmetics Shop", "Variety Store" 처럼 일반 명사만.
+3. **멀티플레이·로그인·서버 저장 없음.** 진행 상태는 메모리에만 (`src/tour/tour.ts`). localStorage 도 꼭 필요할 때만.
+4. **모바일 성능 우선.** 인스타그램 인앱 브라우저(iOS WKWebView / Android WebView)에서 돌아가야 함.
+5. **모듈별 파일 분리**: player / controls / world / ui (+ tour). 한 파일이 여러 역할을 하지 않게.
+
+## 폴더 구조
+```
+src/
+  main.ts            # 부트스트랩: renderer, scene 조립, 루프, 리사이즈, Enter 처리
+  config.ts          # 튜닝 값 전부 (거리 크기, 속도, 카메라, 렌더 옵션)
+  player/
+    player.ts        # 캐릭터 이동·회전. GLB 교체 시 body 그룹만 바꿈
+    cameraRig.ts     # 3인칭 추적 카메라 (진행 방향 +x 고정)
+  controls/
+    input.ts         # InputSource 인터페이스 + InputManager (입력 합치기)
+    keyboard.ts      # PC: WASD / 방향키
+    joystick.ts      # 모바일: 화면 왼쪽 플로팅 조이스틱
+  world/
+    street.ts        # 바닥, 인도, 임시 건물 (InstancedMesh)
+    spots.ts         # 스팟 데이터(SPOTS) + 입구/무대 임시 도형 + 바닥 링
+    guideArrow.ts    # 다음 목적지를 가리키는 바닥 셰브론
+  tour/
+    tour.ts          # 방문 상태, 다음 목적지, 근처 스팟 판정
+  ui/
+    hud.ts           # 진행도, 안내 문구, Enter 버튼, 토스트
+    styles.css
+public/
+  _headers           # Cloudflare Pages 캐시 헤더
+  models/            # GLB 모델 넣을 곳
+```
+
+## 좌표계 약속
+- 거리는 X축 방향으로 길다. 투어는 -x → +x 로 진행.
+- 카메라는 항상 캐릭터 뒤(-x)에서 +x 를 본다. 입력 "앞" = +x, "오른쪽" = +z.
+- 스팟 `side: 1` = +z 쪽 건물, `side: -1` = -z 쪽 건물.
+- 단위는 미터, 초.
+
+## 모바일 성능 가이드
+- 픽셀 비율 최대 2, DPR 2 이상이면 안티앨리어싱 끔 (`config.ts` RENDER).
+- 실시간 그림자 쓰지 않음. 캐릭터 밑 원판(blob)으로 대신.
+- 재질은 `MeshLambertMaterial` / `MeshBasicMaterial`. `MeshStandardMaterial`·후처리는 측정 후에만.
+- 반복 도형은 `InstancedMesh` 나 지오메트리·재질 공유.
+- 안개(fog)로 먼 곳을 가리고 카메라 far 를 짧게.
+- 매 프레임 DOM 을 건드리지 않음 (HUD 는 값이 바뀔 때만 갱신).
+- GLB 는 Draco/Meshopt 압축, 텍스처는 KTX2 또는 1024px 이하. 모델 하나당 1MB 이내 목표.
+- 탭이 숨겨지면 루프 정지 (`visibilitychange`). WebGL 컨텍스트 손실 시 안내 문구.
+
+## 인앱 브라우저 주의
+- `touch-action: none`, `overscroll-behavior: none` 유지 (당겨서 새로고침·바운스 방지).
+- safe-area inset 사용 (노치, 하단 홈 바).
+- 오디오는 사용자 탭 이후에만 재생 (자동재생 차단됨).
+- 빌드 타깃 es2019 (구형 WebView 대응). 최신 문법을 쓰더라도 Vite 가 낮춰서 빌드.
+- 전체화면 API, 진동 API 등은 인앱에서 막힐 수 있으니 없을 때도 동작하게.
+
+## 명령어
+- `npm run dev` — 개발 서버 (`--host` 라서 같은 와이파이 폰에서 접속 가능)
+- `npm run build` — 타입체크 + `dist/` 빌드
+- `npm run preview` — 빌드 결과 로컬 확인
