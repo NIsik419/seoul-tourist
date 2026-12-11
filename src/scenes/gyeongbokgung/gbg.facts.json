@@ -1,0 +1,22 @@
+{
+  "_note": "방문 전 공식 안내에서 다시 확인할 것. 항목마다 출처와 확인일을 적는다. 화면에는 'verify on the day' 를 같이 보여준다.",
+  "hours": [
+    { "months": "Jan-Feb, Nov-Dec", "open": "09:00", "close": "17:00", "lastEntry": "16:00" },
+    { "months": "Mar-May, Sep-Oct", "open": "09:00", "close": "18:00", "lastEntry": "17:00" },
+    { "months": "Jun-Aug", "open": "09:00", "close": "18:30", "lastEntry": "17:30" }
+  ],
+  "closedDay": "Tuesday",
+  "tickets": {
+    "foreignAdult": "₩3,000 (ages 19-64)",
+    "free": "Ages 18 and under, 65 and over, and visitors wearing hanbok",
+    "combined": "₩6,000 combined ticket (several palaces)"
+  },
+  "hanbok": {
+    "accepted": "Jeogori (top) with a hanbok skirt or pants",
+    "notAccepted": ["Jeans with a jeogori", "Hanbok bottom with a T-shirt", "Durumagi (coat) only"]
+  },
+  "englishTour": { "times": ["11:00", "13:30", "15:30"], "where": "Heungnyemun info desk", "note": "Not on Tuesdays" },
+  "ceremony": { "guardChange": ["10:00", "14:00"], "length": "about 20 minutes", "note": "Place and times can change. Verify on the day." },
+  "source": "Official palace visitor guide (summary written by the team)",
+  "checkedAt": "2026-12-11 (team summary, to be re-verified)"
+}

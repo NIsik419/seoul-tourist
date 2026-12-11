@@ -20,8 +20,12 @@ export class Player {
   private readonly fig: Figure;
   private readonly arms: THREE.Group[];
   private walkTime = 0;
+  /** 지역마다 이동 범위를 바꾼다 (기본: 홍대 거리) */
+  bounds: { minX: number; maxX: number; maxAbsZ: number } = { minX: PLAYER.minX, maxX: PLAYER.maxX, maxAbsZ: PLAYER.maxAbsZ };
+  obstacles: readonly Obstacle[];
 
-  constructor(private readonly obstacles: readonly Obstacle[] = []) {
+  constructor(obstacles: readonly Obstacle[] = []) {
+    this.obstacles = obstacles;
     this.object.name = 'player';
     // outfit 은 +z 를 보게 만들어져 있으므로 +x(진행 방향)로 돌려 붙인다
     this.fig = createFigure();
@@ -59,8 +63,8 @@ export class Player {
 
     const p = this.object.position;
     p.addScaledVector(this.velocity, dt);
-    p.x = THREE.MathUtils.clamp(p.x, PLAYER.minX, PLAYER.maxX);
-    p.z = THREE.MathUtils.clamp(p.z, -PLAYER.maxAbsZ, PLAYER.maxAbsZ);
+    p.x = THREE.MathUtils.clamp(p.x, this.bounds.minX, this.bounds.maxX);
+    p.z = THREE.MathUtils.clamp(p.z, -this.bounds.maxAbsZ, this.bounds.maxAbsZ);
     // 노점·테이블: 원 밖으로 밀어내고, 정면으로 부딪히면 길 가운데 쪽으로 비켜 가게 한다
     for (const o of this.obstacles) {
       const dx = p.x - o.x;

@@ -17,6 +17,8 @@ import { VarietyStore } from './interiors/variety';
 import { CameraRig } from './player/cameraRig';
 import { Player } from './player/player';
 import { Tour } from './tour/tour';
+import { GbgPoint } from './scenes/gyeongbokgung/gbgPoint';
+import { GBG_BOUNDS, GBG_SPOTS, GBG_START, createGyeongbokgung, type GbgRegion } from './scenes/gyeongbokgung/region';
 import { koinAppUrl, siteUrl } from './links';
 import { shareImage } from './photo/share';
 import { ExperienceFrame } from './ui/experienceFrame';
@@ -123,7 +125,12 @@ function start() {
   // ---------- Input / UI ----------
   const hud = new Hud(app);
   const input = new InputManager([new KeyboardInput(), new JoystickInput(hud.root)]);
-  const tour = new Tour(SPOTS);
+  let tour = new Tour(SPOTS);
+  // 지역: 홍대 거리 → (마무리에서) 경복궁
+  let region: 'hongdae' | 'gbg' = 'hongdae';
+  let activeScene: THREE.Scene = scene;
+  let activeSpots: Spot[] = SPOTS;
+  let gbg: GbgRegion | null = null;
   hud.setProgress(0, SPOTS.length);
   const miniMap = new MiniMap(hud.root, SPOTS);
   hud.setHint(isTouch ? 'Drag on the left side to walk' : 'Use WASD or arrow keys to walk');
@@ -155,6 +162,11 @@ function start() {
         tour.photo = url;
       }),
     busking: () => busking,
+    gate: () => new GbgPoint(gbg!.scene, 'gate'),
+    ticket: () => new GbgPoint(gbg!.scene, 'ticket'),
+    hall: () => new GbgPoint(gbg!.scene, 'hall'),
+    pavilion: () => new GbgPoint(gbg!.scene, 'pavilion'),
+    alley: () => new GbgPoint(gbg!.scene, 'alley'),
   };
   const built = new Map<string, Experience>(); // 한 번 만든 체험은 재사용
   const experienceSpot = new Map<Experience, Spot>();
@@ -168,7 +180,16 @@ function start() {
     input.reset();
     input.enabled = false;
     hud.setVisible(false);
-    finale.show({ spots: SPOTS.map((s) => s.label), photo: tour.photo });
+    if (region === 'gbg') {
+      finale.show({
+        spots: activeSpots.map((s) => s.label),
+        photo: null,
+        title: 'You walked Gyeongbokgung!',
+        sub: 'Palace rules, tours and menus made easy. Get around Korea with KOIN.',
+      });
+    } else {
+      finale.show({ spots: SPOTS.map((s) => s.label), photo: tour.photo, next: 'Next: Gyeongbokgung Palace →' });
+    }
   };
   finale.onClose = () => {
     finale.hide();
@@ -176,6 +197,33 @@ function start() {
     hud.setVisible(true);
     hud.showFinish(openFinale);
   };
+  // 홍대 마무리에서 경복궁으로 이어가기
+  const goGbg = () => {
+    if (!gbg) gbg = createGyeongbokgung();
+    finale.hide();
+    region = 'gbg';
+    activeScene = gbg.scene;
+    activeSpots = GBG_SPOTS;
+    scene.remove(player.object, arrow.group);
+    gbg.scene.add(player.object, arrow.group);
+    player.bounds = GBG_BOUNDS;
+    player.obstacles = gbg.obstacles;
+    player.object.position.copy(GBG_START);
+    tour = new Tour(GBG_SPOTS);
+    camera.far = 140;
+    camera.updateProjectionMatrix();
+    rig.update(0, player.position, true);
+    miniMap.root.style.display = 'none';
+    hud.hideFinish();
+    hud.setNearbySpot(null);
+    hud.setProgress(0, GBG_SPOTS.length);
+    hud.setHint('Walk north to Gwanghwamun Gate');
+    hud.setVisible(true);
+    input.enabled = true;
+    firstMove = true;
+  };
+  finale.onNext = goGbg;
+  if (new URLSearchParams(location.search).get('region') === 'gbg') window.setTimeout(goGbg, 0);
   finale.onGetKoin = () => {
     const url = koinAppUrl();
     if (url) window.open(url, '_blank', 'noopener');
@@ -197,7 +245,7 @@ function start() {
       input.enabled = false;
       hud.setVisible(false);
       // 거리 씬을 그대로 쓰는 체험(버스킹)은 캐릭터·화살표가 시야를 가리지 않게
-      const onStreet = exp.scene === scene;
+      const onStreet = exp.scene === activeScene;
       player.object.visible = !onStreet;
       arrow.group.visible = !onStreet;
     },
@@ -211,8 +259,8 @@ function start() {
       if (!spot) return;
       const first = !tour.visited.has(spot.id);
       tour.markVisited(spot);
-      hud.setProgress(tour.visited.size, SPOTS.length);
-      miniMap.draw(tour.visited);
+      hud.setProgress(tour.visited.size, activeSpots.length);
+      if (region === 'hongdae') miniMap.draw(tour.visited);
       if (tour.isComplete && first) openFinale();
     },
   });
@@ -276,7 +324,7 @@ function start() {
     const time = clock.elapsedTime;
 
     const exp = host.active;
-    if (!exp || exp.scene === scene) {
+    if (region === 'hongdae' && (!exp || exp.scene === scene)) {
       stalls.update(dt, time);
       pedestrians.update(dt, time);
     }
@@ -293,21 +341,22 @@ function start() {
     rig.update(dt, player.position);
     // 미니맵 화면은 +z 가 아래라 회전 방향이 반대
     miniMap.setPlayer(player.position.x, player.position.z, -player.facing);
-    busking.idle(time);
+    if (region === 'hongdae') busking.idle(time);
     // 무대에 가까워질수록 버스킹 소리가 커진다
-    const d = Math.hypot(player.position.x - busking.position.x, player.position.z - busking.position.z);
+    const d = region === 'hongdae' ? Math.hypot(player.position.x - busking.position.x, player.position.z - busking.position.z) : 1e9;
     const near = Math.max(0, 1 - d / AUDIO.buskingHearRadius);
     audio.setLevel('busking', Math.round(near * near * AUDIO.buskingNear * 50) / 50, 0.3);
 
     const next = tour.nextSpot();
     arrow.update(time, player.position, next ? tour.pointOf(next) : null);
-    markers.update(time, tour.visited);
+    if (region === 'hongdae') markers.update(time, tour.visited);
+    else gbg?.markers.update(time, tour.visited);
     hud.setNearbySpot(tour.nearbySpot(player.position));
     if (!firstMove) {
       hud.setHint(next ? `Next: ${next.label}` : 'Tour complete!');
     }
 
-    renderer.render(scene, camera);
+    renderer.render(activeScene, camera);
   });
 }
 

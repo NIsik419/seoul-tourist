@@ -1768,3 +1768,13 @@ canvas.scene {
 .scan-cta-slot:empty {
   display: none;
 }
+
+.cg-gap {
+  height: 8px;
+}
+.gbg-tabs {
+  margin-bottom: 10px;
+}
+.finale [hidden] {
+  display: none !important;
+}

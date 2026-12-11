@@ -16,6 +16,10 @@ export interface Spot {
   color: number;
   /** true 면 문 대신 1층이 활짝 열린 가게 (건물에 홈을 파고 따로 만든다: bbqFront.ts) */
   open?: boolean;
+  /** 건물 줄이 없는 지역(경복궁)에서 트리거 지점을 직접 지정 */
+  at?: { x: number; z: number };
+  /** Enter 버튼 글자 (기본: shop 은 Enter, stage 는 Watch) */
+  enterText?: string;
 }
 
 /** 투어 순서대로 나열. 바닥 화살표는 아직 안 들른 첫 번째 스팟을 가리킨다. */
@@ -34,6 +38,7 @@ export const PLAZA_HALF_WIDTH = 7;
 export const POCKET = { halfWidth: 3.4, depth: 4.2, height: 3.6 } as const;
 
 export function triggerPoint(spot: Spot, out = new THREE.Vector3()): THREE.Vector3 {
+  if (spot.at) return out.set(spot.at.x, 0, spot.at.z);
   return out.set(spot.x, 0, spot.side * (BUILDING_FRONT_Z - SPOT.triggerOffset));
 }
 

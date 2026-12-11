@@ -75,6 +75,12 @@ src/
     capture.ts       # 렌더 직후 캔버스 영역 잘라내기 (preserveDrawingBuffer 불필요)
     strip.ts         # 4컷 스트립 합성 + 프레임 색 + KOIN 표기
     share.ts         # Web Share(파일) / 다운로드. 인앱은 "길게 눌러 저장" 병행
+  scenes/gyeongbokgung/  # 경복궁 지역 (홍대 마무리 화면의 "Next" 버튼, 또는 ?region=gbg 로 바로 열기). 설계: docs/gyeongbokgung-plan.md
+    region.ts        # 장면: 광화문·매표소·근정전·경회루·식당 골목 (저폴리, 오전 10시 고정 조명), 스팟 5개, 충돌 원
+    roof.ts          # 한옥 지붕 생성기 (처마 모서리를 들어 올린 우진각)
+    gbgPoint.ts      # 지점 체험(Experience): 탭 + 정보/스캔/물어볼 말/한복 퀴즈 카드
+    gbgCopy.ts       # 경복궁 화면 문구 한곳에 (KOIN 기능 문구는 팀 확인 필요)
+    gbg.facts.json   # 운영 시간·입장료·한복 규칙 등 사실 데이터 (출처·확인일 포함, 방문 전 재확인)
   links.ts           # KOIN 앱 주소(기기별), 이 페이지 주소
   ui/
     hud.ts           # 진행도, 안내 문구, Enter/Watch 버튼, 토스트

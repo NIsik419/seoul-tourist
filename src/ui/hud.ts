@@ -59,7 +59,7 @@ export class Hud {
     this.current = spot;
     if (spot) {
       this.enterLabel.textContent = `${spot.label} (${spot.ko})`;
-      this.enterBtn.textContent = spot.kind === 'stage' ? 'Watch' : 'Enter';
+      this.enterBtn.textContent = spot.enterText ?? (spot.kind === 'stage' ? 'Watch' : 'Enter');
     }
     this.enterWrap.classList.toggle('visible', spot !== null);
   }
@@ -81,6 +81,10 @@ export class Hud {
   showFinish(handler: () => void): void {
     this.finishBtn.onclick = handler;
     this.finishBtn.hidden = false;
+  }
+
+  hideFinish(): void {
+    this.finishBtn.hidden = true;
   }
 
   toast(text: string, ms = 2200): void {
