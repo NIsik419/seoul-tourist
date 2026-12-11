@@ -41,6 +41,11 @@ export class Player {
     this.object.position.set(PLAYER.startX, 0, 0);
   }
 
+  /** 바라보는 방향 (라디안). 0 = +x, 양수 = -z 쪽으로 돈 것 */
+  get facing(): number {
+    return this.heading;
+  }
+
   get position(): THREE.Vector3 {
     return this.object.position;
   }

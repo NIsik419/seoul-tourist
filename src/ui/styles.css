@@ -55,7 +55,7 @@ canvas.scene {
 
 .hud-hint {
   position: absolute;
-  top: max(12px, env(safe-area-inset-top));
+  top: calc(max(12px, env(safe-area-inset-top)) + 104px);
   left: max(12px, env(safe-area-inset-left));
   max-width: 60%;
   padding: 6px 12px;
@@ -1240,4 +1240,60 @@ canvas.scene {
   line-height: 40px;
   touch-action: manipulation;
   z-index: 5;
+}
+
+/* ---------- Mini map (왼쪽 위) ---------- */
+.minimap {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  left: max(12px, env(safe-area-inset-left));
+  padding: 6px;
+  border-radius: 12px;
+  background: rgba(20, 22, 34, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.minimap-map {
+  position: relative;
+  width: 150px;
+  height: 52px;
+  overflow: hidden;
+  border-radius: 7px;
+  background: rgba(50, 56, 78, 0.85);
+}
+
+.minimap-map canvas {
+  width: 150px;
+  height: 52px;
+  display: block;
+}
+
+.minimap-me {
+  position: absolute;
+  left: -7px;
+  top: -6px;
+  width: 0;
+  height: 0;
+  border-top: 6px solid transparent;
+  border-bottom: 6px solid transparent;
+  border-left: 14px solid #fff;
+  transform-origin: 7px 6px;
+  filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.8));
+  will-change: transform;
+}
+
+.minimap-name {
+  display: flex;
+  flex-direction: column;
+  padding: 5px 2px 0;
+  line-height: 1.2;
+}
+
+.minimap-name b {
+  font-size: 13px;
+}
+
+.minimap-name span {
+  font-size: 11px;
+  opacity: 0.8;
 }

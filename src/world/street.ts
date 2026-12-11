@@ -18,16 +18,20 @@ export function createStreet(spots: Spot[]): THREE.Group {
   );
   group.add(ground);
 
-  // 보행 도로
+  // 보행 도로: 빨강·회색 섞인 보도블록 (걷고싶은거리 바닥)
+  const brick = pavingTexture();
+  brick.repeat.set(L / 2, STREET.roadWidth / 2);
   const road = new THREE.Mesh(
     new THREE.PlaneGeometry(L, STREET.roadWidth).rotateX(-Math.PI / 2),
-    new THREE.MeshLambertMaterial({ color: 0x4a4e5c }),
+    new THREE.MeshLambertMaterial({ map: brick }),
   );
   road.position.y = 0.005;
   group.add(road);
 
-  // 인도 (살짝 올라온 판)
-  const sidewalkMat = new THREE.MeshLambertMaterial({ color: 0x8a8578 });
+  // 인도: 회색 타일 + 노란 점자블록 (살짝 올라온 판)
+  const tiles = sidewalkTexture();
+  tiles.repeat.set(L / STREET.sidewalkWidth, 1);
+  const sidewalkMat = new THREE.MeshLambertMaterial({ map: tiles });
   const sidewalkGeo = new THREE.BoxGeometry(L, 0.1, STREET.sidewalkWidth);
   for (const side of [1, -1]) {
     const sw = new THREE.Mesh(sidewalkGeo, sidewalkMat);
@@ -35,12 +39,14 @@ export function createStreet(spots: Spot[]): THREE.Group {
     group.add(sw);
   }
 
+  group.add(createGroundDecals());
+
   // 광장 바닥 (버스킹 무대 자리)
   const stages = spots.filter((s) => s.kind === 'stage');
   for (const s of stages) {
     const plaza = new THREE.Mesh(
       new THREE.PlaneGeometry(PLAZA_HALF_WIDTH * 2, 10).rotateX(-Math.PI / 2),
-      new THREE.MeshLambertMaterial({ color: 0x6b6475 }),
+      new THREE.MeshLambertMaterial({ map: plazaTex() }),
     );
     plaza.position.set(s.x, 0.01, s.side * (BUILDING_FRONT_Z + 5));
     group.add(plaza);
@@ -121,4 +127,156 @@ export function mulberry32(seed: number): () => number {
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+}
+
+// ---------- 바닥 텍스처·데칼 (캔버스로 그림) ----------
+
+const ANISO = 4;
+
+function tex(w: number, h: number, draw: (g: CanvasRenderingContext2D) => void, repeat = true): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  draw(c.getContext('2d')!);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = ANISO;
+  return t;
+}
+
+/** 256px = 2m. 20×10cm 벽돌을 엇갈려 쌓고, 빨강·회색을 섞는다 (이음새 없이 반복) */
+function pavingTexture(): THREE.CanvasTexture {
+  const rand = mulberry32(31);
+  const reds = ['#7e5049', '#84564e', '#7a4c46', '#87594f'];
+  const grays = ['#76696a', '#7b6f6f', '#716566'];
+  const grayPatch = Array.from({ length: 5 }, () => Array.from({ length: 4 }, () => rand() < 0.35));
+  return tex(256, 256, (g) => {
+    g.fillStyle = '#5a4b48';
+    g.fillRect(0, 0, 256, 256);
+    const bw = 25.6;
+    const bh = 12.8;
+    for (let r = 0; r < 20; r++) {
+      const off = r % 2 ? bw / 2 : 0;
+      for (let k = -1; k < 10; k++) {
+        const x = k * bw + off;
+        // 벽돌 몇 장씩 덩어리로 색이 바뀌게 (낱장 무작위보다 덜 어지럽다). 가장자리는 감싸서 이음새 없음
+        const pal = grayPatch[Math.floor(r / 4) % 5][Math.floor((((k + 10) % 10) + (r % 2) * 0.5) / 2.5) % 4] ? grays : reds;
+        g.fillStyle = pal[Math.floor(rand() * pal.length)];
+        g.fillRect(x + 1, r * bh + 1, bw - 2, bh - 2);
+        if (x < 0) g.fillRect(x + 256 + 1, r * bh + 1, bw - 2, bh - 2);
+      }
+    }
+  });
+}
+
+/** 256px = 인도 폭 3m. 30cm 회색 타일 + 가운데쯤 노란 점자블록 띠 */
+function sidewalkTexture(): THREE.CanvasTexture {
+  const rand = mulberry32(57);
+  return tex(256, 256, (g) => {
+    g.fillStyle = '#56575c';
+    g.fillRect(0, 0, 256, 256);
+    const t = 25.6;
+    for (let r = 0; r < 10; r++) {
+      for (let k = 0; k < 10; k++) {
+        const v = 128 + Math.floor(rand() * 22);
+        g.fillStyle = `rgb(${v},${v},${v + 4})`;
+        g.fillRect(k * t + 1, r * t + 1, t - 2, t - 2);
+      }
+    }
+    // 점자블록 (v 방향 = 인도 폭 방향이므로 가로 띠)
+    for (let k = 0; k < 10; k++) {
+      g.fillStyle = '#e0b52c';
+      g.fillRect(k * t + 1, 3 * t + 1, t - 2, t - 2);
+      g.fillStyle = '#c99c1c';
+      for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) g.fillRect(k * t + 5 + a * 7, 3 * t + 5 + b * 7, 3, 3);
+    }
+  });
+}
+
+function plazaTex(): THREE.CanvasTexture {
+  const t = tex(128, 128, (g) => {
+    g.fillStyle = '#5c5a60';
+    g.fillRect(0, 0, 128, 128);
+    g.fillStyle = '#6e6b72';
+    for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) g.fillRect(k * 32 + 1, r * 32 + 1, 30, 30);
+  });
+  t.repeat.set(7, 5);
+  return t;
+}
+
+/**
+ * 바닥 데칼 한 장(256×256): 왼위 배수구 덮개, 오른위 맨홀, 아래 노란 선.
+ * 길가 노란 선 + 배수구 + 맨홀을 지오메트리 하나로 = 드로우콜 1.
+ */
+function createGroundDecals(): THREE.Mesh {
+  const atlas = tex(
+    256,
+    256,
+    (g) => {
+      // 배수구 덮개
+      g.fillStyle = '#2a2b2f';
+      g.fillRect(0, 0, 128, 128);
+      g.fillStyle = '#121316';
+      for (let x = 10; x < 120; x += 12) g.fillRect(x, 10, 6, 108);
+      g.strokeStyle = '#4a4b50';
+      g.lineWidth = 6;
+      g.strokeRect(3, 3, 122, 122);
+      // 맨홀
+      g.fillStyle = 'rgba(0,0,0,0)';
+      g.clearRect(128, 0, 128, 128);
+      g.fillStyle = '#3b3c41';
+      g.beginPath();
+      g.arc(192, 64, 60, 0, Math.PI * 2);
+      g.fill();
+      g.strokeStyle = '#26272b';
+      g.lineWidth = 4;
+      for (let r = 18; r < 60; r += 14) {
+        g.beginPath();
+        g.arc(192, 64, r, 0, Math.PI * 2);
+        g.stroke();
+      }
+      // 노란 선
+      g.fillStyle = '#e8b923';
+      g.fillRect(0, 140, 256, 116);
+    },
+    false,
+  );
+  const pos: number[] = [];
+  const uv: number[] = [];
+  const idx: number[] = [];
+  // 바닥에 눕힌 사각형 (위에서 보이게)
+  const flat = (x0: number, x1: number, z0: number, z1: number, y: number, u0: number, v0: number, u1: number, v1: number) => {
+    const b = pos.length / 3;
+    pos.push(x0, y, z1, x1, y, z1, x1, y, z0, x0, y, z0);
+    uv.push(u0, v0, u1, v0, u1, v1, u0, v1);
+    idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
+  };
+  const L = STREET.length;
+  const edge = STREET.roadWidth / 2;
+  for (const side of [1, -1]) {
+    // 길가 노란 선 (보도블록 쪽 가장자리)
+    const zc = side * (edge - 0.25);
+    flat(-L / 2, L / 2, zc - 0.06, zc + 0.06, 0.012, 0.1, 0.1, 0.9, 0.4);
+    // 배수구: 노란 선 바로 바깥
+    for (let x = -L / 2 + 7; x < L / 2; x += 13) {
+      const zg = side * (edge - 0.55);
+      flat(x - 0.5, x + 0.5, zg - 0.22, zg + 0.22, 0.013, 0, 0.5, 0.5, 1);
+    }
+  }
+  // 맨홀: 길 가운데 듬성듬성
+  for (const [x, z] of [[-44, 1.2], [-17, -0.8], [6, 1.5], [29, -1.3], [55, 0.6]]) {
+    flat(x - 0.45, x + 0.45, z - 0.45, z + 0.45, 0.013, 0.5, 0.5, 1, 1);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(idx);
+  const mesh = new THREE.Mesh(
+    geo,
+    new THREE.MeshLambertMaterial({ map: atlas, alphaTest: 0.5, polygonOffset: true, polygonOffsetFactor: -1 }),
+  );
+  mesh.name = 'groundDecals';
+  return mesh;
 }

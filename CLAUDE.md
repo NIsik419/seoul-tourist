@@ -36,6 +36,9 @@ src/
     mergeStatic.ts   # 움직이지 않는 소품을 재질별로 합쳐 드로우콜 절약
     foodArt.ts       # 길거리 음식 일러스트 (캔버스로 직접 그림, 사진·외부 이미지 없음)
     menuBoards.ts    # 식당 메뉴 입간판 + 벽 음식 포스터 (아틀라스 1장, 드로우콜 1)
+    sky.ts           # 해 질 녘 하늘 그라데이션(배경 텍스처) + 안개 색
+    facades.ts       # 모듈식 건물 정면: 위층 4종 + 1층 가게 앞 4종 (켜진 창문은 emissiveMap)
+    streetProps.ts   # 전봇대·전선·전단지, 볼라드, 스쿠터, 플라스틱 의자, 쓰레기 봉투, 풍선 간판, 포장마차
     stringLights.ts  # 길 위 전구 줄 (카메라 높이보다 위)
     pedestrians.ts   # 오가는 행인 (InstancedMesh 2개)
     spots.ts         # 스팟 데이터(SPOTS) + 입구/무대 임시 도형 + 바닥 링
@@ -68,6 +71,7 @@ src/
   links.ts           # KOIN 앱 주소(기기별), 이 페이지 주소
   ui/
     hud.ts           # 진행도, 안내 문구, Enter/Watch 버튼, 토스트
+    miniMap.ts       # 왼쪽 위 미니맵 + 지역 이름 (Hongdae Street / 홍대 걷고싶은거리)
     experienceFrame.ts # 체험 화면 공통 틀: Exit 버튼, 제목, 페이드
     scanSheet.ts     # 화장품 가게 하단 시트 + 스캔 뷰파인더
     budgetHud.ts     # 미니게임 화면: 시작 카드, 타이머·예산, 장바구니, 결과·쿠폰

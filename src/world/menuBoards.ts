@@ -24,8 +24,8 @@ const BOARDS: { x: number; side: 1 | -1; front: number; back: number }[] = [
   { x: -47, side: -1, front: 3, back: 2 },
   { x: -21, side: -1, front: 4, back: 0 },
   { x: -6, side: 1, front: 6, back: 3 },
-  { x: 3, side: -1, front: 1, back: 5 },
   { x: 21, side: -1, front: 2, back: 4 },
+  { x: 6, side: -1, front: 1, back: 5 },
   { x: 20, side: 1, front: 5, back: 6 },
   { x: 53, side: 1, front: 7, back: 1 },
 ];
@@ -36,9 +36,9 @@ const POSTERS: { x: number; side: 1 | -1; cell: number }[] = [
   { x: -54, side: -1, cell: 0 },
   { x: -8, side: 1, cell: 1 },
   { x: -4, side: 1, cell: 4 },
-  { x: 1, side: -1, cell: 6 },
   { x: 18, side: 1, cell: 3 },
   { x: 23, side: -1, cell: 5 },
+  { x: 7.5, side: -1, cell: 6 },
   { x: 56, side: -1, cell: 7 },
 ];
 

@@ -22,12 +22,16 @@ import { ExperienceFrame } from './ui/experienceFrame';
 import { Finale } from './ui/finale';
 import { SoundButton } from './ui/soundButton';
 import { Hud } from './ui/hud';
+import { MiniMap } from './ui/miniMap';
 import { GuideArrow } from './world/guideArrow';
 import { SPOTS, createSpotMarkers, type Spot } from './world/spots';
 import { createMurals } from './world/mural';
 import { createPedestrians } from './world/pedestrians';
 import { createSigns } from './world/signs';
+import { createFacades } from './world/facades';
 import { createMenuBoards } from './world/menuBoards';
+import { DUSK, duskSkyTexture } from './world/sky';
+import { createStreetProps } from './world/streetProps';
 import { createStalls } from './world/stalls';
 import { createStreet } from './world/street';
 import { createStringLights } from './world/stringLights';
@@ -68,11 +72,12 @@ function start() {
 
   // ---------- Scene ----------
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(RENDER.sky);
-  scene.fog = new THREE.Fog(RENDER.sky, RENDER.fogNear, RENDER.fogFar);
-  scene.add(new THREE.HemisphereLight(0xdfe6ff, 0x3a3340, 1.6));
-  const sun = new THREE.DirectionalLight(0xfff1dd, 1.4);
-  sun.position.set(-10, 20, 8);
+  // 해 질 녘: 푸른 하늘 + 낮게 깔린 따뜻한 빛. 간판·창문·전구는 Basic/emissive 라 스스로 빛난다
+  scene.background = duskSkyTexture();
+  scene.fog = new THREE.Fog(DUSK.fog, RENDER.fogNear, RENDER.fogFar);
+  scene.add(new THREE.HemisphereLight(0xa9bbef, 0x4a3b3b, 1.45));
+  const sun = new THREE.DirectionalLight(0xffb784, 0.95);
+  sun.position.set(-25, 14, 10);
   scene.add(sun);
 
   const camera = new THREE.PerspectiveCamera(CAMERA.fov, 1, 0.1, RENDER.fogFar + 10);
@@ -85,16 +90,19 @@ function start() {
   const stalls = createStalls();
   const pedestrians = createPedestrians();
   const menuBoards = createMenuBoards();
+  const props = createStreetProps();
   scene.add(
+    createFacades(SPOTS, { skipStorefront: stalls.keepClear }),
     stalls.group,
     menuBoards.mesh,
+    props.group,
     createSigns(SPOTS, { keepClear: stalls.keepClear }),
     createMurals(SPOTS.find((s) => s.kind === 'stage')!),
     createStringLights(),
     pedestrians.group,
   );
 
-  const player = new Player([...stalls.obstacles, ...menuBoards.obstacles]);
+  const player = new Player([...stalls.obstacles, ...menuBoards.obstacles, ...props.obstacles]);
   scene.add(player.object);
 
   const arrow = new GuideArrow();
@@ -108,6 +116,7 @@ function start() {
   const input = new InputManager([new KeyboardInput(), new JoystickInput(hud.root)]);
   const tour = new Tour(SPOTS);
   hud.setProgress(0, SPOTS.length);
+  const miniMap = new MiniMap(hud.root, SPOTS);
   hud.setHint(isTouch ? 'Drag on the left side to walk' : 'Use WASD or arrow keys to walk');
 
   // ---------- Sound ----------
@@ -193,6 +202,7 @@ function start() {
       const first = !tour.visited.has(spot.id);
       tour.markVisited(spot);
       hud.setProgress(tour.visited.size, SPOTS.length);
+      miniMap.draw(tour.visited);
       if (tour.isComplete && first) openFinale();
     },
   });
@@ -271,6 +281,8 @@ function start() {
 
     player.update(dt, move);
     rig.update(dt, player.position);
+    // 미니맵 화면은 +z 가 아래라 회전 방향이 반대
+    miniMap.setPlayer(player.position.x, player.position.z, -player.facing);
     busking.idle(time);
     // 무대에 가까워질수록 버스킹 소리가 커진다
     const d = Math.hypot(player.position.x - busking.position.x, player.position.z - busking.position.z);
