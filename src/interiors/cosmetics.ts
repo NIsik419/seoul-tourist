@@ -3,6 +3,7 @@ import { COSMETICS } from '../config';
 import { ScanSheet } from '../ui/scanSheet';
 import type { Spot } from '../world/spots';
 import { PRODUCTS, SCAN_FOOTNOTE, type Product, type ProductShape } from './cosmeticsData';
+import { ShelfTopper, createBasket, createSticker } from './drugstoreDecor';
 import type { Experience, ExperienceContext } from './experience';
 import { Shelf, createShopRoom, fitShelfCamera } from './room';
 import { TapPicker } from './tapPicker';
@@ -26,9 +27,12 @@ export class CosmeticsShop implements Experience {
   readonly title: string;
   readonly subtitle = 'Tap any product on the shelf';
   readonly scene: THREE.Scene;
+  /** 가게 안 K-pop 풍 배경음 + 아주 작은 바깥 소리 */
+  readonly mix = { shop: 0.45, ambience: 0.06 };
   readonly camera = new THREE.PerspectiveCamera(48, 1, 0.1, 30);
 
   private readonly shelf: Shelf;
+  private readonly topper: ShelfTopper;
   private readonly items: ProductItem[];
   private readonly hitboxes: THREE.Mesh[];
   private readonly picker: TapPicker;
@@ -41,9 +45,20 @@ export class CosmeticsShop implements Experience {
 
   constructor(canvas: HTMLCanvasElement, spot: Spot) {
     this.title = spot.label;
-    this.scene = createShopRoom({ accent: spot.color });
-    this.shelf = new Shelf(COSMETICS.cellW, COSMETICS.cellH, COSMETICS.shelfBaseY, 3, 0xffffff);
-    this.scene.add(this.shelf.group);
+    // 흰색·초록 톤 + 밝은 조명 (드럭스토어 느낌, 특정 매장 디자인 아님)
+    this.scene = createShopRoom({
+      accent: spot.color,
+      background: 0xf3faf6,
+      wall: 0xffffff,
+      floor: 0xeef2ef,
+      brightness: 1.2,
+    });
+    this.shelf = new Shelf(COSMETICS.cellW, COSMETICS.cellH, COSMETICS.shelfBaseY, 3, 0xffffff, spot.color);
+    this.topper = new ShelfTopper(spot.color);
+    const basket = createBasket();
+    basket.position.set(0.55, 0, 1.25);
+    basket.rotation.y = -0.4;
+    this.scene.add(this.shelf.group, this.topper.group, basket);
 
     const hitMat = new THREE.MeshBasicMaterial();
     const hitGeo = new THREE.BoxGeometry(COSMETICS.cellW * 0.9, COSMETICS.cellH * 0.9, 0.5);
@@ -109,6 +124,7 @@ export class CosmeticsShop implements Experience {
     if (layout.cols !== this.shelf.layout.cols) {
       this.shelf.setLayout(layout);
       this.items.forEach((it, i) => this.shelf.cellBase(i, it.home));
+      this.topper.layout(this.shelf.width, this.shelf.top);
     }
 
     const cam = this.camera;
@@ -122,9 +138,10 @@ export class CosmeticsShop implements Experience {
       this.shelf,
       COSMETICS.shelfBaseY,
       portrait
-        ? { fracW: 0.9, fracH: 0.52, centerFromLeft: 0.5, centerFromTop: 0.36 }
+        ? { fracW: 0.94, fracH: 0.62, centerFromLeft: 0.5, centerFromTop: 0.4 }
         : { fracW: 0.5, fracH: 0.78, centerFromLeft: 0.3, centerFromTop: 0.54 },
       this.camBase,
+      ShelfTopper.HEIGHT,
     );
   }
 
@@ -198,6 +215,14 @@ function buildProduct(p: Product): THREE.Group {
   }
   body.position.y = bodyY;
   g.add(body);
+  if (p.sticker) {
+    const st = createSticker(p.sticker);
+    // 정면 오른쪽 위 모서리 (마스크팩은 기울어져 있어 조금 더 앞으로)
+    // 좁은 상품은 라벨을 가리지 않게 모서리 밖으로 걸친다
+    const x = s.w < 0.25 ? s.w / 2 + 0.03 : s.w / 2 - 0.03;
+    st.position.set(x, bodyY + s.h / 2 - 0.05, s.d / 2 + (p.shape === 'pouch' ? 0.04 : 0.012));
+    g.add(st);
+  }
   return g;
 }
 

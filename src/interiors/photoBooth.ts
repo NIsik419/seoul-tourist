@@ -23,6 +23,8 @@ export class PhotoBooth implements Experience {
   readonly title: string;
   readonly subtitle = 'Pick a pose for shot 1';
   readonly scene = new THREE.Scene();
+  /** 가게 안 K-pop 풍 배경음 + 아주 작은 바깥 소리 */
+  readonly mix = { shop: 0.45, ambience: 0.06 };
   readonly camera = new THREE.PerspectiveCamera(60, 1, 0.1, 40);
 
   private readonly avatar = new Avatar();

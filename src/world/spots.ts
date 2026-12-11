@@ -16,7 +16,7 @@ export interface Spot {
 
 /** 투어 순서대로 나열. 바닥 화살표는 아직 안 들른 첫 번째 스팟을 가리킨다. */
 export const SPOTS: Spot[] = [
-  { id: 'cosmetics', label: 'Cosmetics Shop', kind: 'shop', side: 1, x: -40, color: 0xf4a6c6 },
+  { id: 'cosmetics', label: 'Cosmetics Shop', kind: 'shop', side: 1, x: -40, color: 0x3ccf8e },
   { id: 'variety', label: 'Variety Store', kind: 'shop', side: -1, x: -14, color: 0xffd166 },
   { id: 'photo', label: 'Photo Booth', kind: 'shop', side: 1, x: 12, color: 0x8ecae6 },
   { id: 'busking', label: 'Busking Stage', kind: 'stage', side: -1, x: 40, color: 0xc77dff },

@@ -18,6 +18,8 @@ export interface Product {
   what: string;
   how: string;
   tip: string;
+  /** 빨간 행사 스티커 (한국 드럭스토어 느낌) */
+  sticker?: '1+1' | '2+1' | '세일';
 }
 
 export const PRODUCTS: Product[] = [
@@ -29,6 +31,7 @@ export const PRODUCTS: Product[] = [
     ink: '#e07a00',
     ko: '선크림',
     koSub: 'SPF50+ PA++++',
+    sticker: '1+1',
     en: 'Sunscreen SPF50+',
     category: 'Sun care',
     what: 'A light daily sunscreen. Many Korean formulas feel like a moisturizer and leave little white cast.',
@@ -43,11 +46,12 @@ export const PRODUCTS: Product[] = [
     ink: '#1f6fa8',
     ko: '수분 마스크팩',
     koSub: '1매 · 진정 · 보습',
+    sticker: '1+1',
     en: 'Hydrating Sheet Mask',
     category: 'Face mask',
     what: 'A single cotton sheet soaked in serum for a quick moisture boost.',
     how: 'After washing your face, place it on for 15–20 minutes, then pat the leftover serum in.',
-    tip: 'Usually sold one by one, so it is easy to try several kinds.',
+    tip: 'Usually sold one by one, and often on "1+1" (buy one, get one free) deals.',
   },
   {
     id: 'cushion',
@@ -71,6 +75,7 @@ export const PRODUCTS: Product[] = [
     ink: '#c2185b',
     ko: '립 틴트',
     koSub: '촉촉한 물 틴트',
+    sticker: '세일',
     en: 'Lip Tint',
     category: 'Makeup',
     what: 'A watery lip color that stains the lips and lasts for hours.',
@@ -99,6 +104,7 @@ export const PRODUCTS: Product[] = [
     ink: '#5b3fa8',
     ko: '수분 크림',
     koSub: '대용량 50ml',
+    sticker: '2+1',
     en: 'Moisturizing Cream',
     category: 'Skincare',
     what: 'A rich cream that locks in moisture. Popular for dry or cold days.',

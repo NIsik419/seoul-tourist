@@ -72,10 +72,12 @@ export const COSMETICS = {
   pickScale: 1.25,
 } as const;
 
-export const BUSKING = {
-  bpm: 96,
-  /** 0..1, 휴대폰 스피커 기준 작게 */
-  volume: 0.16,
+export const AUDIO = {
+  /** 거리 웅성거림 볼륨 */
+  streetAmbience: 0.5,
+  /** 거리에서 버스킹이 들리기 시작하는 거리(m)와 무대 바로 앞 볼륨 */
+  buskingHearRadius: 38,
+  buskingNear: 0.7,
 } as const;
 
 export const VARIETY = {

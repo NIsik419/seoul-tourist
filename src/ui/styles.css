@@ -45,7 +45,7 @@ canvas.scene {
 .hud-progress {
   position: absolute;
   top: max(12px, env(safe-area-inset-top));
-  right: max(12px, env(safe-area-inset-right));
+  right: calc(max(12px, env(safe-area-inset-right)) + 48px);
   padding: 6px 12px;
   border-radius: 999px;
   background: rgba(0, 0, 0, 0.45);
@@ -504,7 +504,7 @@ canvas.scene {
   .bg-status {
     top: max(12px, env(safe-area-inset-top));
     left: auto;
-    right: max(12px, env(safe-area-inset-right));
+    right: calc(max(12px, env(safe-area-inset-right)) + 48px);
     align-items: flex-end;
   }
 }
@@ -1153,7 +1153,7 @@ canvas.scene {
 
 .hud-finish {
   position: absolute;
-  top: calc(max(12px, env(safe-area-inset-top)) + 36px);
+  top: calc(max(12px, env(safe-area-inset-top)) + 44px);
   right: max(12px, env(safe-area-inset-right));
   min-height: 40px;
   padding: 0 14px;
@@ -1223,4 +1223,21 @@ canvas.scene {
   text-align: center;
   font-size: 16px;
   line-height: 1.5;
+}
+
+/* ---------- Sound toggle (항상 오른쪽 위) ---------- */
+.sound-btn {
+  position: absolute;
+  top: max(10px, env(safe-area-inset-top));
+  right: max(10px, env(safe-area-inset-right));
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(27, 29, 42, 0.7);
+  font-size: 18px;
+  line-height: 40px;
+  touch-action: manipulation;
+  z-index: 5;
 }

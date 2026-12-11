@@ -10,13 +10,16 @@ export interface ShopRoomOptions {
   wall?: number;
   floor?: number;
   background?: number;
+  /** 밝은 매장 조명 (1 = 기본) */
+  brightness?: number;
 }
 
 export function createShopRoom(opts: ShopRoomOptions): THREE.Scene {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(opts.background ?? 0xf6eef2);
-  scene.add(new THREE.HemisphereLight(0xffffff, 0xb9a9b0, 2.2));
-  const key = new THREE.DirectionalLight(0xffffff, 1.1);
+  const b = opts.brightness ?? 1;
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xb4bab6, 2.2 * b));
+  const key = new THREE.DirectionalLight(0xffffff, 1.1 * b);
   key.position.set(2, 5, 6);
   scene.add(key);
 
@@ -60,6 +63,7 @@ export class Shelf {
   private readonly boards: THREE.Mesh[] = [];
   private readonly sides: THREE.Mesh[] = [];
   private readonly backPanel: THREE.Mesh;
+  private readonly rails: THREE.Mesh[] = [];
   private static readonly THICK = 0.04;
   private static readonly DEPTH = 0.42;
 
@@ -69,8 +73,19 @@ export class Shelf {
     private readonly baseY: number,
     maxRows: number,
     color: number,
+    /** 선반 판 앞에 붙는 가격표 레일 색 (없으면 안 붙임) */
+    railColor?: number,
   ) {
     const mat = new THREE.MeshLambertMaterial({ color });
+    if (railColor !== undefined) {
+      const railMat = new THREE.MeshLambertMaterial({ color: railColor });
+      const railGeo = new THREE.BoxGeometry(1, 0.07, 0.015);
+      for (let i = 0; i <= maxRows; i++) {
+        const r = new THREE.Mesh(railGeo, railMat);
+        this.rails.push(r);
+        this.group.add(r);
+      }
+    }
     const boardGeo = new THREE.BoxGeometry(1, Shelf.THICK, Shelf.DEPTH);
     for (let i = 0; i <= maxRows; i++) {
       const b = new THREE.Mesh(boardGeo, mat);
@@ -99,6 +114,11 @@ export class Shelf {
       b.visible = i <= layout.rows;
       b.scale.x = w;
       b.position.set(0, this.baseY + i * this.cellH, 0);
+    });
+    this.rails.forEach((r, i) => {
+      r.visible = i <= layout.rows;
+      r.scale.x = w;
+      r.position.set(0, this.baseY + i * this.cellH - 0.02, Shelf.DEPTH / 2 + 0.008);
     });
     // 맨 아래 판 밑으로 바닥까지 내려가는 옆판
     const sideH = this.baseY + h + 0.1;
@@ -150,10 +170,12 @@ export function fitShelfCamera(
   baseY: number,
   frame: ShelfFrame,
   out: THREE.Vector3,
+  /** 선반 위 소품(헤더 등) 높이 */
+  extraTop = 0,
 ): THREE.Vector3 {
   const tanV = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
   const bottom = baseY - 0.25;
-  const top = shelf.top + 0.1;
+  const top = shelf.top + 0.1 + extraTop;
   const needW = shelf.width + 0.3;
   const dist = Math.max(
     needW / (2 * tanV * cam.aspect * frame.fracW),

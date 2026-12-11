@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { BUILDING_FRONT_Z, CAMERA } from '../config';
 import type { Spot } from '../world/spots';
-import { BuskerMusic } from './buskerMusic';
+import { audio } from '../audio/engine';
 import type { Experience, ExperienceContext } from './experience';
 
 const STAGE_TOP = 0.5; // spots.ts 무대 높이와 같게
@@ -16,12 +16,12 @@ export class BuskingShow implements Experience {
   readonly title: string;
   readonly subtitle = 'Live street music, Hongdae style';
   readonly camera = new THREE.PerspectiveCamera(CAMERA.fov, 1, 0.1, 60);
+  readonly mix = { busking: 0.9, ambience: 0.3 };
 
   private readonly performer = new THREE.Group();
   private readonly body = new THREE.Group();
   private readonly guitar: THREE.Group;
   private readonly notes: THREE.Sprite[] = [];
-  private readonly music = new BuskerMusic();
   private readonly stagePos: THREE.Vector3;
   private readonly camBase: THREE.Vector3;
   private readonly lookAt: THREE.Vector3;
@@ -98,39 +98,32 @@ export class BuskingShow implements Experience {
     this.body.rotation.z = Math.sin(time * 1.6) * 0.04;
   }
 
+  /** 거리에서 무대까지 거리에 따라 버스킹 소리를 키울 때 쓰는 무대 위치 */
+  get position(): THREE.Vector3 {
+    return this.stagePos;
+  }
+
   prime(): void {
-    this.music.unlock();
+    audio.unlock();
   }
 
   enter(ctx: ExperienceContext): void {
     this.watching = true;
     this.watchTime = 0;
     for (const n of this.notes) n.visible = true;
-    this.music.start();
 
     const card = document.createElement('div');
     card.className = 'xp-card busk-card';
     const text = document.createElement('p');
     text.textContent =
       'Street musicians play around Hongdae most evenings, especially on weekends. Stop by, listen, and cheer them on!';
-    const sound = document.createElement('button');
-    sound.type = 'button';
-    sound.className = 'btn-secondary';
-    const label = () => (sound.textContent = this.music.muted ? '🔇 Sound off' : '🔊 Sound on');
-    label();
-    sound.addEventListener('click', () => {
-      this.music.unlock();
-      this.music.setMuted(!this.music.muted);
-      label();
-    });
-    card.append(text, sound);
+    card.append(text);
     ctx.content.appendChild(card);
   }
 
   leave(): void {
     this.watching = false;
     for (const n of this.notes) n.visible = false;
-    this.music.stop();
   }
 
   update(dt: number, time: number): void {

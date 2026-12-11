@@ -50,14 +50,24 @@ export function createStreet(spots: Spot[]): THREE.Group {
   return group;
 }
 
-function createBuildings(stages: Spot[]): THREE.InstancedMesh {
-  const rand = mulberry32(20261212); // 고정 시드: 매번 같은 거리
-  const palette = [0xc9b7a5, 0x9fa8b8, 0xd9cbb8, 0x7d8597, 0xb5a89a, 0xe0d6c8, 0x8f9aa6].map(
-    (c) => new THREE.Color(c),
-  );
+export interface BuildingBox {
+  x: number;
+  z: number;
+  w: number;
+  h: number;
+  d: number;
+  side: 1 | -1;
+  /** 광장 뒤로 물러난 건물 */
+  plaza: boolean;
+}
 
-  type B = { x: number; z: number; w: number; h: number; d: number };
-  const list: B[] = [];
+let cachedLayout: BuildingBox[] | null = null;
+
+/** 건물 배치 (고정 시드라 매번 같음). 간판·벽화도 이 배치를 기준으로 붙인다. */
+export function buildingLayout(stages: Spot[]): BuildingBox[] {
+  if (cachedLayout) return cachedLayout;
+  const rand = mulberry32(20261212); // 고정 시드: 매번 같은 거리
+  const list: BuildingBox[] = [];
   const half = STREET.length / 2;
   const depth = 10;
 
@@ -68,14 +78,24 @@ function createBuildings(stages: Spot[]): THREE.InstancedMesh {
       const cx = x + w / 2;
       const inPlaza = stages.some((s) => s.side === side && Math.abs(cx - s.x) < PLAZA_HALF_WIDTH + w / 2);
       if (!inPlaza) {
-        list.push({ x: cx, z: side * (BUILDING_FRONT_Z + depth / 2), w: w - 0.3, h: 7 + rand() * 12, d: depth });
+        list.push({ x: cx, z: side * (BUILDING_FRONT_Z + depth / 2), w: w - 0.3, h: 7 + rand() * 12, d: depth, side, plaza: false });
       } else {
         // 광장 뒤쪽은 낮은 건물로 막아준다
-        list.push({ x: cx, z: side * (BUILDING_FRONT_Z + 10 + depth / 2), w: w - 0.3, h: 5 + rand() * 4, d: depth });
+        list.push({ x: cx, z: side * (BUILDING_FRONT_Z + 10 + depth / 2), w: w - 0.3, h: 5 + rand() * 4, d: depth, side, plaza: true });
       }
       x += w;
     }
   }
+  cachedLayout = list;
+  return list;
+}
+
+function createBuildings(stages: Spot[]): THREE.InstancedMesh {
+  const rand = mulberry32(777);
+  const palette = [0xc9b7a5, 0x9fa8b8, 0xd9cbb8, 0x7d8597, 0xb5a89a, 0xe0d6c8, 0x8f9aa6].map(
+    (c) => new THREE.Color(c),
+  );
+  const list = buildingLayout(stages);
 
   const geo = new THREE.BoxGeometry(1, 1, 1);
   geo.translate(0, 0.5, 0); // 바닥 기준
@@ -92,7 +112,7 @@ function createBuildings(stages: Spot[]): THREE.InstancedMesh {
   return mesh;
 }
 
-function mulberry32(seed: number): () => number {
+export function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
   return () => {
     a = (a + 0x6d2b79f5) >>> 0;

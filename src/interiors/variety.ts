@@ -30,6 +30,8 @@ export class VarietyStore implements Experience {
   readonly title: string;
   readonly subtitle = 'Budget challenge';
   readonly scene: THREE.Scene;
+  /** 가게 안 K-pop 풍 배경음 + 아주 작은 바깥 소리 */
+  readonly mix = { shop: 0.45, ambience: 0.06 };
   readonly camera = new THREE.PerspectiveCamera(48, 1, 0.1, 30);
 
   private readonly shelf: Shelf;

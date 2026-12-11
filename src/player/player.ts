@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { PLAYER } from '../config';
 import type { MoveVector } from '../controls/input';
+import type { Obstacle } from '../world/stalls';
 
 /** 카메라가 거리 방향(+x)을 보고 있으므로 입력 "앞"은 +x, "오른쪽"은 +z */
 const FORWARD = new THREE.Vector3(1, 0, 0);
@@ -17,7 +18,7 @@ export class Player {
   private heading = 0;
   private walkTime = 0;
 
-  constructor() {
+  constructor(private readonly obstacles: readonly Obstacle[] = []) {
     this.object.name = 'player';
     const skin = new THREE.MeshLambertMaterial({ color: 0xffffff });
     const jacket = new THREE.MeshLambertMaterial({ color: 0xff6b6b });
@@ -57,6 +58,18 @@ export class Player {
     p.addScaledVector(this.velocity, dt);
     p.x = THREE.MathUtils.clamp(p.x, PLAYER.minX, PLAYER.maxX);
     p.z = THREE.MathUtils.clamp(p.z, -PLAYER.maxAbsZ, PLAYER.maxAbsZ);
+    // 노점·테이블: 원 밖으로 밀어내기 (미끄러지듯 돌아감)
+    for (const o of this.obstacles) {
+      const dx = p.x - o.x;
+      const dz = p.z - o.z;
+      const min = o.r + PLAYER.radius;
+      const d2 = dx * dx + dz * dz;
+      if (d2 < min * min && d2 > 1e-6) {
+        const d = Math.sqrt(d2);
+        p.x = o.x + (dx / d) * min;
+        p.z = o.z + (dz / d) * min;
+      }
+    }
 
     const speed01 = Math.min(1, Math.hypot(input.x, input.y));
     if (speed01 > 0.05) {

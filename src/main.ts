@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import './ui/styles.css';
-import { CAMERA, RENDER } from './config';
+import { StreetAmbience } from './audio/ambience';
+import { audio, type BusName } from './audio/engine';
+import { createMusic } from './audio/music';
+import { AUDIO, CAMERA, RENDER } from './config';
 import { InputManager } from './controls/input';
 import { JoystickInput } from './controls/joystick';
 import { KeyboardInput } from './controls/keyboard';
@@ -17,10 +20,16 @@ import { koinAppUrl, siteUrl } from './links';
 import { shareImage } from './photo/share';
 import { ExperienceFrame } from './ui/experienceFrame';
 import { Finale } from './ui/finale';
+import { SoundButton } from './ui/soundButton';
 import { Hud } from './ui/hud';
 import { GuideArrow } from './world/guideArrow';
 import { SPOTS, createSpotMarkers, type Spot } from './world/spots';
+import { createMurals } from './world/mural';
+import { createPedestrians } from './world/pedestrians';
+import { createSigns } from './world/signs';
+import { createStalls } from './world/stalls';
 import { createStreet } from './world/street';
+import { createStringLights } from './world/stringLights';
 
 const app = document.getElementById('app')!;
 const isTouch = window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
@@ -71,7 +80,18 @@ function start() {
   const markers = createSpotMarkers(SPOTS);
   scene.add(markers.group);
 
-  const player = new Player();
+  // 홍대 분위기: 노점·편의점 테라스, 네온 간판, 벽화, 전구 줄, 행인
+  const stalls = createStalls();
+  const pedestrians = createPedestrians();
+  scene.add(
+    stalls.group,
+    createSigns(SPOTS, { keepClear: stalls.keepClear }),
+    createMurals(SPOTS.find((s) => s.kind === 'stage')!),
+    createStringLights(),
+    pedestrians.group,
+  );
+
+  const player = new Player(stalls.obstacles);
   scene.add(player.object);
 
   const arrow = new GuideArrow();
@@ -86,6 +106,21 @@ function start() {
   const tour = new Tour(SPOTS);
   hud.setProgress(0, SPOTS.length);
   hud.setHint(isTouch ? 'Drag on the left side to walk' : 'Use WASD or arrow keys to walk');
+
+  // ---------- Sound ----------
+  // 첫 탭/키 입력에서 오디오 잠금 해제 (인앱 브라우저 자동재생 차단 대응)
+  createMusic();
+  new StreetAmbience();
+  const unlockAudio = () => audio.unlock();
+  for (const ev of ['pointerup', 'touchend', 'keydown', 'click']) {
+    window.addEventListener(ev, unlockAudio, { capture: true, passive: true });
+  }
+  const BUSES: BusName[] = ['ambience', 'busking', 'shop'];
+  const applyMix = (mix: Partial<Record<BusName, number>>) => {
+    for (const b of BUSES) audio.setLevel(b, mix[b] ?? 0, 0.8);
+  };
+  const streetMix = { ambience: AUDIO.streetAmbience };
+  applyMix(streetMix);
 
   // ---------- Experiences (가게 내부 / 버스킹 관람) ----------
   const spotById = (id: string) => SPOTS.find((s) => s.id === id)!;
@@ -103,6 +138,7 @@ function start() {
   const experienceSpot = new Map<Experience, Spot>();
 
   const frame = new ExperienceFrame(app);
+  new SoundButton(app);
 
   // ---------- 마무리 화면 ----------
   const finale = new Finale(app);
@@ -134,6 +170,7 @@ function start() {
 
   const host = new ExperienceHost(frame, {
     onOpen(exp) {
+      applyMix(exp.mix);
       input.reset();
       input.enabled = false;
       hud.setVisible(false);
@@ -143,6 +180,7 @@ function start() {
       arrow.group.visible = !onStreet;
     },
     onClose(exp) {
+      applyMix(streetMix);
       input.enabled = true;
       hud.setVisible(true);
       player.object.visible = true;
@@ -215,6 +253,10 @@ function start() {
     const time = clock.elapsedTime;
 
     const exp = host.active;
+    if (!exp || exp.scene === scene) {
+      stalls.update(dt, time);
+      pedestrians.update(dt, time);
+    }
     if (exp) {
       exp.update(dt, time);
       renderer.render(exp.scene, exp.camera);
@@ -227,6 +269,10 @@ function start() {
     player.update(dt, move);
     rig.update(dt, player.position);
     busking.idle(time);
+    // 무대에 가까워질수록 버스킹 소리가 커진다
+    const d = Math.hypot(player.position.x - busking.position.x, player.position.z - busking.position.z);
+    const near = Math.max(0, 1 - d / AUDIO.buskingHearRadius);
+    audio.setLevel('busking', Math.round(near * near * AUDIO.buskingNear * 50) / 50, 0.3);
 
     const next = tour.nextSpot();
     arrow.update(time, player.position, next ? tour.pointOf(next) : null);

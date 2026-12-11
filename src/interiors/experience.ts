@@ -1,4 +1,5 @@
 import type * as THREE from 'three';
+import type { BusName } from '../audio/engine';
 
 /** 체험 화면이 DOM 쪽에 쓸 수 있는 것 */
 export interface ExperienceContext {
@@ -18,6 +19,8 @@ export interface Experience {
   readonly subtitle: string;
   readonly scene: THREE.Scene;
   readonly camera: THREE.PerspectiveCamera;
+  /** 들어가 있는 동안 채널 볼륨 (없는 채널은 0) */
+  readonly mix: Partial<Record<BusName, number>>;
   /** 버튼 click 핸들러 안에서 동기로 호출된다. 오디오 잠금 해제처럼 사용자 제스처가 필요한 일만. */
   prime?(): void;
   /** 페이드로 화면이 가려진 순간 호출 */

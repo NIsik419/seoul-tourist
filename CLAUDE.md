@@ -28,7 +28,12 @@ src/
     keyboard.ts      # PC: WASD / 방향키
     joystick.ts      # 모바일: 화면 왼쪽 플로팅 조이스틱
   world/
-    street.ts        # 바닥, 인도, 임시 건물 (InstancedMesh)
+    street.ts        # 바닥, 인도, 임시 건물 (InstancedMesh) + 건물 배치 buildingLayout()
+    signs.ts         # 한글 네온 세로·가로 간판 (아틀라스 1장 + 합친 메쉬 1개 = 드로우콜 1)
+    mural.ts         # 버스킹 광장 골목 벽화 (코드로 그린 그래피티)
+    stalls.ts        # 붕어빵·호떡 노점, 편의점 + 파라솔 테이블, 충돌 원(Obstacle)
+    stringLights.ts  # 길 위 전구 줄 (카메라 높이보다 위)
+    pedestrians.ts   # 오가는 행인 (InstancedMesh 2개)
     spots.ts         # 스팟 데이터(SPOTS) + 입구/무대 임시 도형 + 바닥 링
     guideArrow.ts    # 다음 목적지를 가리키는 바닥 셰브론
   tour/
@@ -36,7 +41,8 @@ src/
   interiors/         # Enter/Watch 로 들어가는 "체험" 화면 (3D 쪽)
     experience.ts    # Experience 인터페이스 (scene, camera, enter/leave/update/resize)
     host.ts          # 열기/닫기 + 페이드 전환. 열려 있으면 main 루프가 체험 scene 을 그림
-    room.ts          # 가게 내부 공통: 방(바닥·벽·조명) + 칸 수 바뀌는 선반 + 카메라 맞춤
+    room.ts          # 가게 내부 공통: 방(바닥·벽·조명) + 칸 수 바뀌는 선반(가격 레일) + 카메라 맞춤
+    drugstoreDecor.ts # 화장품 가게 소품: 1+1·세일 스티커, 테스터 줄 + BEST 헤더, 장바구니
     tapPicker.ts     # 캔버스 탭 → 3D 물체 선택 (Raycaster 는 visible 무시: 숨긴 건 targets 에서 빼기)
     cosmetics.ts     # 화장품 가게: 상품 탭 → Scan with KOIN → 영어 카드
     cosmeticsData.ts # 상품 데이터(한글 라벨/영어 설명) + 데모 문구(팀 확인 필요)
@@ -47,6 +53,10 @@ src/
   minigames/         # 게임 규칙만 (DOM·3D 없음)
     budgetGame.ts    # 60초 · ₩10,000 여행 필수품 담기: 상태, 점수, 등급
     varietyItems.ts  # 상품 데이터 + 쿠폰 미리보기 문구(팀 확인 필요)
+  audio/             # 소리 (파일 없음, 전부 WebAudio 로 생성. 첫 탭 이후에만)
+    engine.ts        # AudioContext 하나, 채널(ambience/busking/shop) 볼륨, 음소거, 탭 숨김 시 정지
+    music.ts         # 반복 음악: 버스킹 아르페지오, 가게 K-pop 풍 신스팝 (자작 패턴)
+    ambience.ts      # 거리 웅성거림
   photo/             # 사진 처리 (DOM UI 없음)
     capture.ts       # 렌더 직후 캔버스 영역 잘라내기 (preserveDrawingBuffer 불필요)
     strip.ts         # 4컷 스트립 합성 + 프레임 색 + KOIN 표기
@@ -60,6 +70,7 @@ src/
     boothUi.ts       # 사진 부스 촬영 화면: 뷰파인더, 4칸, 포즈 버튼, 프레임 색, 카운트다운
     photoResult.ts   # 4컷 결과: Share / Save / Retake / Done
     finale.ts        # 마무리 화면: 다녀온 곳, 4컷, Get KOIN
+    soundButton.ts   # 오른쪽 위 소리 켜기/끄기
     styles.css
 public/
   _headers           # Cloudflare Pages 캐시 헤더
@@ -67,6 +78,12 @@ public/
   favicon.svg
   models/            # GLB 모델 넣을 곳
 ```
+
+## 홍대·매장 분위기 원칙
+- 특색은 작은 디테일로 낸다: 한글 네온·세로 간판, 노점, 편의점 파라솔, 벽화, 전구 줄, 행사 스티커, 소리.
+- 간판·스티커 글자는 일반 명사만 (노래방, 붕어빵, 1+1 …). 실제 상호·로고·매장 고유 디자인은 쓰지 않는다.
+- 화장품 가게는 흰색·초록 톤 + 밝은 조명의 "한국 드럭스토어 일반" 느낌. 특정 매장 인테리어를 베끼지 않는다.
+- 소리는 채널 3개(ambience / busking / shop). 체험(Experience)은 `mix` 로 채널 볼륨을 정한다.
 
 ## 좌표계 약속
 - 거리는 X축 방향으로 길다. 투어는 -x → +x 로 진행.
