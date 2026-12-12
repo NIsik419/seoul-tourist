@@ -1,0 +1,8 @@
+{
+  "pouch":  { "size": [240, 336], "ratio": "5:7", "what": "a flat single-use sheet-mask pouch (foil sachet), front face only", "print": "pastel gradient pouch with a white label panel" },
+  "box":    { "size": [240, 300], "ratio": "4:5", "what": "the front face of a small cardboard carton box", "print": "colored carton with a white label panel" },
+  "jar":    { "size": [256, 256], "ratio": "1:1", "what": "the front label face of a short round cream jar (lid on top is part of the image)", "print": "jar with a colored lid and a wrap-around white label" },
+  "bottle": { "size": [160, 320], "ratio": "1:2", "what": "the front label face of a slim plastic bottle", "print": "tall slim bottle label with a colored cap area at the top" },
+  "bag":    { "size": [256, 320], "ratio": "4:5", "what": "the front face of a crinkly snack bag", "print": "snack bag with wavy pattern and a star sticker" },
+  "cup":    { "size": [256, 256], "ratio": "1:1", "what": "the front face of an instant-noodle style paper cup with lid", "print": "tapered cup, white lid, colored body" }
+}

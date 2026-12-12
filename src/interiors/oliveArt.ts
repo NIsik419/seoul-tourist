@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { slotTexture } from './textureSlot';
+import { productWallTexture } from './productWall';
 import type { ShopItem } from './oliveData';
 import { MASK_PACKS, drawIcon, drawBottle, drawMaskPack, drawSnackBag, shade, type IconKind } from './productArt';
 
@@ -59,47 +60,9 @@ export function floorTexture(): THREE.CanvasTexture {
   }, true);
 }
 
-/** 마스크팩 벽: 줄마다 이름·그림이 있는 팩 (가상 상품) */
+/** 마스크팩 벽: 파우치·상자·단지·병을 줄마다 섞어 진열 (가상 상품, 목록은 productCatalog.json) */
 export function maskWallTexture(): THREE.CanvasTexture {
-  const W = 2048;
-  const H = 512;
-  return canvasTex(W, H, (g) => {
-    g.fillStyle = '#f1efe9';
-    g.fillRect(0, 0, W, H);
-    const r = rng(5);
-    const rows = 5;
-    const rh = H / rows;
-    for (let row = 0; row < rows; row++) {
-      // 선반 뒷판 줄무늬
-      g.fillStyle = row % 2 ? '#ece9e1' : '#f7f5ef';
-      g.fillRect(0, row * rh, W, rh);
-      let x = 8;
-      let k = row * 3;
-      while (x < W - 70) {
-        const spec = MASK_PACKS[(k++ + Math.floor(r() * 4)) % MASK_PACKS.length];
-        const n = 2 + Math.floor(r() * 3); // 같은 상품을 겹쳐 세움
-        const pw = 56;
-        const ph = rh - 30;
-        for (let q = n - 1; q >= 1; q--) {
-          g.fillStyle = shade(spec.color, 0.8 - q * 0.04);
-          g.fillRect(x + q * 5, row * rh + 8, pw, ph);
-        }
-        drawMaskPack(g, x, row * rh + 8, pw, ph, spec);
-        x += pw + n * 5 + 6;
-      }
-      g.fillStyle = '#c9ccd0';
-      g.fillRect(0, (row + 1) * rh - 14, W, 8);
-      g.fillStyle = '#ffffff';
-      g.font = `800 12px ${EN}`;
-      g.textAlign = 'center';
-      for (let px = 24; px < W; px += 112) {
-        g.fillStyle = '#ffffff';
-        g.fillRect(px, (row + 1) * rh - 12, 62, 11);
-        g.fillStyle = '#d32f2f';
-        g.fillText('₩' + (1000 + Math.floor(r() * 9) * 500).toLocaleString('en-US'), px + 31, (row + 1) * rh - 3);
-      }
-    }
-  });
+  return productWallTexture('olive');
 }
 
 /** 마스크팩 벽 위 연두 조명 간판 */

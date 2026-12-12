@@ -10,6 +10,8 @@ import { swapInGlb } from './glbSlot';
 import { hangSignTexture, itemLabelTexture, streetBackdropTexture } from './oliveArt';
 import { won, type ShopItem } from './oliveData';
 import { slotTexture } from './textureSlot';
+import type { Shape } from './productCatalog';
+import { createShelfAtlas, fillShelfRow } from './shelfProducts';
 import { SHOP, addNpc, basic, basketStacks, buildShell, buildVanity, facing, hangSign, lambert, tickNpcs, type Npc } from './shopKit';
 import { WalkShop, type Interactable } from './walkShop';
 
@@ -169,30 +171,19 @@ export class DasoShop extends WalkShop {
       p.rotation.y = s === -1 ? Math.PI : 0;
       scene.add(p);
     }
-    // 구역: 복주머니(빨강) / 공책(노랑) / 스티커(분홍). 상자·공책 줄을 양쪽에 세운다
+    // 구역별 진열대 + 상품 줄 (양쪽). 상품 16종 아틀라스를 모양 다른 도형에 입힘
+    const atlas = createShelfAtlas('daso');
     const sections = [
-      { x: cx - 2.35, c: 0xe53935, light: 0xfbd5d3, prod: [0xef5350, 0xffcdd2, 0xffd54f, 0x66bb6a] },
-      { x: cx, c: 0xfbc02d, light: 0xfdf0b8, prod: [0x81d4fa, 0xf48fb1, 0xffe082, 0xa5d6a7, 0xce93d8] },
-      { x: cx + 2.35, c: 0xf06292, light: 0xfcd7e3, prod: [0xffffff, 0xffb300, 0x42a5f5, 0xab47bc] },
+      { x: cx - 2.35, c: 0xe53935, light: 0xfbd5d3, shapes: ['bag', 'box', 'bag', 'cup'] as Shape[] },
+      { x: cx, c: 0xfbc02d, light: 0xfdf0b8, shapes: ['cup', 'bottle', 'box', 'bag'] as Shape[] },
+      { x: cx + 2.35, c: 0xf06292, light: 0xfcd7e3, shapes: ['bottle', 'bag', 'box', 'cup'] as Shape[] },
     ];
-    for (const s of [-1, 1]) {
+    for (const s of [-1, 1] as const) {
       for (const sec of sections) {
         const tier = box(2.25, 0.06, 0.78, lambert(sec.light), sec.x, 1.12, s * 0.5);
         tier.rotation.x = -s * 0.28;
         box(2.25, 0.2, 0.06, lambert(sec.c), sec.x, 1.02, s * 0.88);
-        for (let i = 0; i < 7; i++) {
-          const color = sec.prod[i % sec.prod.length];
-          const h = 0.24 + (i % 3) * 0.04;
-          // 세워 둔 공책·상자
-          const b = new THREE.Mesh(new THREE.BoxGeometry(0.2, h, 0.05), lambert(color));
-          b.position.set(sec.x - 0.95 + i * 0.31, 1.18 + h / 2, s * 0.58);
-          b.rotation.x = -s * 0.2;
-          g.add(b);
-          const band = new THREE.Mesh(new THREE.BoxGeometry(0.205, 0.04, 0.055), lambert(0xffffff));
-          band.position.set(b.position.x, b.position.y + h * 0.15, b.position.z);
-          band.rotation.x = b.rotation.x;
-          g.add(band);
-        }
+        fillShelfRow(g, atlas, { x0: sec.x - 1.0, dx: 0.25, count: 9, y: 1.2, z: s * 0.58, s, shapes: sec.shapes, seed: (sec.x * 10 + s) | 0 });
       }
     }
     scene.add(mergeStatic(g));

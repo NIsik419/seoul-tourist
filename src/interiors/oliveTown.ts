@@ -18,6 +18,8 @@ import {
 } from './oliveArt';
 import { OLIVE_ITEMS, TAX_REFUND, won, type ShopItem } from './oliveData';
 import { slotTexture } from './textureSlot';
+import type { Shape } from './productCatalog';
+import { createShelfAtlas, fillShelfRow } from './shelfProducts';
 import { SHOP, addNpc, basic, basketStacks, buildShell, buildVanity, facing, hangSign, lambert, tickNpcs, type Npc } from './shopKit';
 import { WalkShop, type Interactable } from './walkShop';
 
@@ -187,30 +189,19 @@ export class OliveTown extends WalkShop {
       p.rotation.y = s === -1 ? Math.PI : 0;
       scene.add(p);
     }
-    // 구역별 경사 진열대 + 상품 줄 (양쪽)
+    // 구역별 경사 진열대 + 상품 줄 (양쪽). 상품 16종 아틀라스를 모양 다른 도형에 입힘
+    const atlas = createShelfAtlas('olive');
     const sections = [
-      { x: cx - 2.35, c: 0x59b34a, light: 0xd7f2cd, prod: [0x7ed957, 0xffffff, 0xa5e08a] },
-      { x: cx, c: 0xf2b11b, light: 0xfdeab4, prod: [0xffd86b, 0xffa94d, 0xffffff] },
-      { x: cx + 2.35, c: 0x4aa3d8, light: 0xcfe9f8, prod: [0x8ecae6, 0xffffff, 0x5aa9e6] },
+      { x: cx - 2.35, c: 0x59b34a, light: 0xd7f2cd, shapes: ['bottle', 'jar', 'bottle', 'box'] as Shape[] },
+      { x: cx, c: 0xf2b11b, light: 0xfdeab4, shapes: ['pouch', 'box', 'pouch', 'jar'] as Shape[] },
+      { x: cx + 2.35, c: 0x4aa3d8, light: 0xcfe9f8, shapes: ['bottle', 'box', 'jar', 'bottle'] as Shape[] },
     ];
-    for (const s of [-1, 1]) {
+    for (const s of [-1, 1] as const) {
       for (const sec of sections) {
         const tier = box(2.25, 0.06, 0.78, lambert(sec.light), sec.x, 1.12, s * 0.5);
         tier.rotation.x = -s * 0.28;
         box(2.25, 0.2, 0.06, lambert(sec.c), sec.x, 1.02, s * 0.88);
-        for (let i = 0; i < 6; i++) {
-          const color = sec.prod[i % sec.prod.length];
-          const h = 0.2 + (i % 2) * 0.06;
-          const b = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.055, h, 8), lambert(color));
-          b.position.set(sec.x - 0.85 + i * 0.34, 1.24 + h / 2 - 0.05, s * 0.55);
-          g.add(b);
-          const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.05, 6), lambert(0x2b2b2b));
-          cap.position.set(b.position.x, b.position.y + h / 2 + 0.025, b.position.z);
-          g.add(cap);
-          const bx = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.2, 0.08), lambert(0xffffff));
-          bx.position.set(b.position.x + 0.12, 1.25, s * 0.35);
-          g.add(bx);
-        }
+        fillShelfRow(g, atlas, { x0: sec.x - 1.0, dx: 0.25, count: 9, y: 1.2, z: s * 0.55, s, shapes: sec.shapes, seed: (sec.x * 10 + s) | 0 });
       }
     }
     // 입구 쪽 끝 진열: 원형 거울 + 작은 칸

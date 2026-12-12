@@ -13,6 +13,10 @@ const src = join(root, 'art-src');
 const out = join(root, 'public', 'textures');
 const specs = JSON.parse(readFileSync(join(root, 'scripts', 'texture-specs.json'), 'utf8'));
 const filter = process.argv[2] ?? '';
+// 상품 슬롯(products/<slot>)은 카탈로그 모양별 크기를 쓴다
+const catalog = JSON.parse(readFileSync(join(root, 'src', 'interiors', 'productCatalog.json'), 'utf8'));
+const shapes = JSON.parse(readFileSync(join(root, 'scripts', 'product-shapes.json'), 'utf8'));
+for (const c of catalog) specs[`products/${c.slot}`] = shapes[c.shape].size;
 const BUDGET = 400 * 1024;
 
 function specFor(name) {

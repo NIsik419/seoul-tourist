@@ -1,52 +1,17 @@
 import * as THREE from 'three';
 import { slotTexture } from './textureSlot';
+import { productWallTexture } from './productWall';
 import { canvasTex } from './oliveArt';
 import type { ShopItem } from './oliveData';
-import { SNACK_BAGS, drawNotebook, drawPouch, drawSnackBag, type PackSpec } from './productArt';
+import { drawNotebook, drawPouch, type PackSpec } from './productArt';
 
 /** DASO(가상 생활용품 매장) 안쪽 그림들. 전부 코드로 그림, 실제 로고 없음 */
 const KO = '"Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", "Malgun Gothic", sans-serif';
 const EN = '"Arial Black", "Helvetica Neue", Arial, sans-serif';
 
-function rng(seed: number): () => number {
-  let s = seed;
-  return () => ((s = (s * 16807) % 2147483647) / 2147483647);
-}
-
-/** 과자 벽: 줄마다 이름·그림이 있는 봉지 (가상 상품) */
+/** 과자 벽: 봉지·상자·컵·음료병을 줄마다 섞어 진열 (가상 상품, 목록은 productCatalog.json) */
 export function snackWallTexture(): THREE.CanvasTexture {
-  const W = 2048;
-  const H = 512;
-  return canvasTex(W, H, (g) => {
-    g.fillStyle = '#f1efe9';
-    g.fillRect(0, 0, W, H);
-    const r = rng(9);
-    const rows = 4;
-    const rh = H / rows;
-    for (let row = 0; row < rows; row++) {
-      g.fillStyle = row % 2 ? '#ece9e1' : '#f7f5ef';
-      g.fillRect(0, row * rh, W, rh);
-      let x = 10;
-      let k = row * 2;
-      while (x < W - 100) {
-        const spec = SNACK_BAGS[(k++ + Math.floor(r() * 3)) % SNACK_BAGS.length];
-        const bw = 78 + Math.floor(r() * 18);
-        const bh = rh - 30 - Math.floor(r() * 8);
-        drawSnackBag(g, x, row * rh + (rh - 14 - bh), bw, bh, spec, k);
-        x += bw + 6;
-      }
-      g.fillStyle = '#c9ccd0';
-      g.fillRect(0, (row + 1) * rh - 14, W, 8);
-      for (let px = 24; px < W; px += 112) {
-        g.fillStyle = '#ffffff';
-        g.fillRect(px, (row + 1) * rh - 12, 62, 11);
-        g.fillStyle = '#d32f2f';
-        g.font = `800 12px ${EN}`;
-        g.textAlign = 'center';
-        g.fillText('₩' + (1000 + Math.floor(r() * 4) * 500).toLocaleString('en-US'), px + 31, (row + 1) * rh - 3);
-      }
-    }
-  });
+  return productWallTexture('daso');
 }
 
 export function snackHeaderTexture(): THREE.CanvasTexture {

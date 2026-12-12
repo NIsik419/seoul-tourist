@@ -2,6 +2,8 @@
  * 진열 상품 포장 그림 공용 도구 (캔버스 2D). 전부 가상 브랜드·일반 명사, 실제 로고·실존 인물 얼굴 없음.
  * 마스크팩 벽, 과자 벽, 스캔하는 핵심 상품 라벨이 같은 그림 규칙(색 띠, 일러스트 배지, 이름, 광택)을 쓰게 한다.
  */
+import { itemsOf, type Shape } from './productCatalog';
+
 const KO = '"Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", "Malgun Gothic", sans-serif';
 const EN = '"Arial Black", "Helvetica Neue", Arial, sans-serif';
 
@@ -277,33 +279,9 @@ export function drawSnackBag(g: G, x: number, y: number, w: number, h: number, p
   g.restore();
 }
 
-export const MASK_PACKS: PackSpec[] = [
-  { name: 'ALOE', ko: '진정', color: '#6fc05a', icon: 'leaf' },
-  { name: 'PEACH', ko: '촉촉', color: '#f59a8a', icon: 'peach' },
-  { name: 'AQUA', ko: '수분', color: '#4aa8e0', icon: 'drop' },
-  { name: 'HONEY', ko: '영양', color: '#f2b82e', icon: 'sun' },
-  { name: 'ROSE', ko: '보습', color: '#ee7ca3', icon: 'flower' },
-  { name: 'CICA', ko: '진정', color: '#3fae8d', icon: 'leaf' },
-  { name: 'BERRY', ko: '탄력', color: '#b45fd0', icon: 'berry' },
-  { name: 'PURE', ko: '순한', color: '#8ec9e6', icon: 'face' },
-  { name: 'GLOW', ko: '광채', color: '#ff8a5c', icon: 'star' },
-  { name: 'LOVE', ko: '케어', color: '#e8607f', icon: 'heart' },
-  { name: 'MINT', ko: '쿨링', color: '#52c7b8', icon: 'wave' },
-  { name: 'TEA', ko: '녹차', color: '#94c94d', icon: 'leaf' },
-];
-
-export const SNACK_BAGS: PackSpec[] = [
-  { name: 'CORN', ko: '옥수수', color: '#f5b92a', icon: 'sun' },
-  { name: 'CHOCO', ko: '초코', color: '#8a5a44', icon: 'heart' },
-  { name: 'PEPPER', ko: '매콤', color: '#e0392f', icon: 'star' },
-  { name: 'MILK', ko: '우유', color: '#6fb6e8', icon: 'drop' },
-  { name: 'SEAWEED', ko: '김', color: '#3a8f5e', icon: 'wave' },
-  { name: 'BERRY', ko: '딸기', color: '#e0457b', icon: 'berry' },
-  { name: 'HONEY', ko: '꿀', color: '#e8a62a', icon: 'flower' },
-  { name: 'POTATO', ko: '감자', color: '#d9703a', icon: 'face' },
-  { name: 'MELON', ko: '메론', color: '#7cc65a', icon: 'leaf' },
-  { name: 'GRAPE', ko: '포도', color: '#8e5ac8', icon: 'berry' },
-];
+/** 마스크팩 낱개 12종 · 과자 봉지 10종 (목록은 productCatalog.json) */
+export const MASK_PACKS: PackSpec[] = itemsOf('olive', 'pouch');
+export const SNACK_BAGS: PackSpec[] = itemsOf('daso', 'bag');
 
 /** 화장품 병 (세럼·토너): 뚜껑 + 목 + 몸통 라벨 */
 export function drawBottle(g: G, x: number, y: number, w: number, h: number, p: PackSpec, tall = false): void {
@@ -401,4 +379,116 @@ export function drawNotebook(g: G, x: number, y: number, w: number, h: number, p
   g.fillStyle = '#2b2b2b';
   g.fillRect(w * 0.88, 0, w * 0.03, h);
   g.restore();
+}
+
+/** 상자 포장 (납작한 직육면체 앞면): 윗덮개 + 색 판 + 흰 라벨 + 배지 + 이름 + 아랫줄 */
+export function drawBox(g: G, x: number, y: number, w: number, h: number, p: PackSpec): void {
+  g.save();
+  g.translate(x, y);
+  const grad = g.createLinearGradient(0, 0, w, 0);
+  grad.addColorStop(0, shade(p.color, 1.2));
+  grad.addColorStop(0.5, p.color);
+  grad.addColorStop(1, shade(p.color, 0.8));
+  g.fillStyle = grad;
+  rrect(g, 0, 0, w, h, w * 0.05);
+  g.fill();
+  g.fillStyle = shade(p.color, 0.68);
+  g.fillRect(0, 0, w, h * 0.09);
+  g.fillStyle = 'rgba(255,255,255,0.94)';
+  rrect(g, w * 0.1, h * 0.17, w * 0.8, h * 0.6, w * 0.07);
+  g.fill();
+  drawIcon(g, p.icon, w / 2, h * 0.36, w * 0.2, p.color);
+  g.fillStyle = shade(p.color, 0.5);
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.font = `800 ${Math.round(w * 0.17)}px ${EN}`;
+  g.fillText(p.name, w / 2, h * 0.58, w * 0.74);
+  g.font = `700 ${Math.round(w * 0.14)}px ${KO}`;
+  g.fillText(p.ko, w / 2, h * 0.69, w * 0.74);
+  g.fillStyle = '#ffffff';
+  g.font = `700 ${Math.round(w * 0.12)}px ${EN}`;
+  g.fillText(p.tag ?? '5 SHEETS', w / 2, h * 0.89, w * 0.8);
+  g.fillStyle = 'rgba(255,255,255,0.16)';
+  g.fillRect(w * 0.04, h * 0.1, w * 0.06, h * 0.8);
+  g.restore();
+}
+
+/** 크림 단지: 뚜껑 + 낮은 몸통 + 둘러 붙인 라벨 */
+export function drawJar(g: G, x: number, y: number, w: number, h: number, p: PackSpec): void {
+  g.save();
+  g.translate(x, y);
+  g.fillStyle = shade(p.color, 0.55);
+  rrect(g, w * 0.05, 0, w * 0.9, h * 0.26, w * 0.06);
+  g.fill();
+  g.fillStyle = 'rgba(255,255,255,0.22)';
+  g.fillRect(w * 0.1, h * 0.04, w * 0.8, h * 0.04);
+  const grad = g.createLinearGradient(0, 0, w, 0);
+  grad.addColorStop(0, shade(p.color, 1.3));
+  grad.addColorStop(0.5, p.color);
+  grad.addColorStop(1, shade(p.color, 0.78));
+  g.fillStyle = grad;
+  rrect(g, w * 0.08, h * 0.24, w * 0.84, h * 0.76, w * 0.12);
+  g.fill();
+  g.fillStyle = 'rgba(255,255,255,0.93)';
+  rrect(g, w * 0.14, h * 0.4, w * 0.72, h * 0.46, 4);
+  g.fill();
+  drawIcon(g, p.icon, w * 0.3, h * 0.63, w * 0.1, p.color);
+  g.fillStyle = shade(p.color, 0.5);
+  g.textAlign = 'left';
+  g.textBaseline = 'middle';
+  g.font = `800 ${Math.round(w * 0.13)}px ${EN}`;
+  g.fillText(p.name, w * 0.42, h * 0.57, w * 0.42);
+  g.font = `700 ${Math.round(w * 0.11)}px ${KO}`;
+  g.fillText(p.ko, w * 0.42, h * 0.72, w * 0.42);
+  g.restore();
+}
+
+/** 컵(컵라면 등): 뚜껑 + 아래로 좁아지는 몸통 + 색 띠 + 이름 */
+export function drawCup(g: G, x: number, y: number, w: number, h: number, p: PackSpec): void {
+  g.save();
+  g.translate(x, y);
+  g.fillStyle = '#f4f4f0';
+  rrect(g, 0, 0, w, h * 0.16, 3);
+  g.fill();
+  g.fillStyle = shade(p.color, 0.7);
+  g.fillRect(w * 0.05, h * 0.12, w * 0.9, h * 0.05);
+  const grad = g.createLinearGradient(0, 0, w, 0);
+  grad.addColorStop(0, shade(p.color, 1.25));
+  grad.addColorStop(0.5, p.color);
+  grad.addColorStop(1, shade(p.color, 0.8));
+  g.fillStyle = grad;
+  g.beginPath();
+  g.moveTo(w * 0.05, h * 0.17);
+  g.lineTo(w * 0.95, h * 0.17);
+  g.lineTo(w * 0.8, h);
+  g.lineTo(w * 0.2, h);
+  g.closePath();
+  g.fill();
+  drawIcon(g, p.icon, w / 2, h * 0.42, w * 0.17, '#ffffff');
+  g.fillStyle = '#ffffff';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.font = `800 ${Math.round(w * 0.17)}px ${EN}`;
+  g.fillText(p.name, w / 2, h * 0.68, w * 0.66);
+  g.font = `700 ${Math.round(w * 0.14)}px ${KO}`;
+  g.fillText(p.ko, w / 2, h * 0.83, w * 0.6);
+  g.restore();
+}
+
+/** 모양에 맞는 그림 그리기 (벽·선반이 공통으로 씀) */
+export function drawProduct(g: G, shape: Shape, x: number, y: number, w: number, h: number, p: PackSpec, seed = 1): void {
+  switch (shape) {
+    case 'pouch':
+      return drawMaskPack(g, x, y, w, h, p);
+    case 'box':
+      return drawBox(g, x, y, w, h, p);
+    case 'jar':
+      return drawJar(g, x, y, w, h, p);
+    case 'bottle':
+      return drawBottle(g, x, y, w, h, p, true);
+    case 'bag':
+      return drawSnackBag(g, x, y, w, h, p, seed);
+    case 'cup':
+      return drawCup(g, x, y, w, h, p);
+  }
 }

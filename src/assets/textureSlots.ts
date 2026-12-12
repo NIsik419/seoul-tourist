@@ -30,7 +30,17 @@ export async function slotExists(name: string): Promise<boolean> {
   return name in (await manifest());
 }
 
-async function loadImage(name: string): Promise<HTMLImageElement | HTMLCanvasElement | null> {
+type Img = HTMLImageElement | HTMLCanvasElement;
+const imageCache = new Map<string, Promise<Img | null>>();
+
+/** 같은 슬롯을 여러 군데(벽 위 같은 상품 여러 개)가 부르므로 한 번만 받아 둔다 */
+function loadImage(name: string): Promise<Img | null> {
+  let p = imageCache.get(name);
+  if (!p) imageCache.set(name, (p = fetchImage(name)));
+  return p;
+}
+
+async function fetchImage(name: string): Promise<Img | null> {
   const entry = (await manifest())[name];
   if (!entry) return null;
   const url = `${import.meta.env.BASE_URL}textures/${name}.${entry.ext}?v=${entry.v}`;
@@ -75,9 +85,20 @@ export function slotTexture(name: string, fallback: THREE.Texture): THREE.Textur
  * done 을 부른다 (텍스처 needsUpdate 등). 칸 비율과 다른 이미지는 가운데를 잘라 쓴다.
  */
 export function slotCell(name: string, canvas: HTMLCanvasElement, rect: [number, number, number, number], done: () => void): void {
+  slotCells(name, canvas, [rect], done);
+}
+
+/** 같은 이미지를 여러 칸에 덮어 그린다 (벽에 같은 상품이 여러 개 놓인 경우) */
+export function slotCells(name: string, canvas: HTMLCanvasElement, rects: [number, number, number, number][], done: () => void): void {
   void loadImage(name).then((img) => {
     if (!img) return;
-    const [x, y, w, h] = rect;
+    for (const rect of rects) paintCell(img, canvas, rect);
+    done();
+  });
+}
+
+function paintCell(img: Img, canvas: HTMLCanvasElement, rect: [number, number, number, number]): void {
+  const [x, y, w, h] = rect;
     const iw = img instanceof HTMLImageElement ? img.naturalWidth : img.width;
     const ih = img instanceof HTMLImageElement ? img.naturalHeight : img.height;
     const k = Math.max(w / iw, h / ih);
@@ -90,8 +111,6 @@ export function slotCell(name: string, canvas: HTMLCanvasElement, rect: [number,
     g.clip();
     g.drawImage(img, (iw - sw) / 2, (ih - sh) / 2, sw, sh, x, y, w, h);
     g.restore();
-    done();
-  });
 }
 
 /**

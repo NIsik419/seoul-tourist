@@ -66,6 +66,10 @@ src/
     dasoData.ts      # DASO 핵심 아이템 3개 + 셀프 계산 안내 (가상 상품, 예시 가격: 팀 확인 필요)
     textureSlot.ts   # assets/textureSlots.ts 재수출. 진열 텍스처 교체 자리: public/textures/<폴더>/<이름>.webp 가 있으면 코드 그림을 대체 (docs/texture-slots.md)
     glbSlot.ts       # 핵심 아이템 GLB 교체 자리: public/models/olive-<id>.glb 가 있으면 코드 모양을 대체
+    productCatalog.json # 진열 상품 56종(가상, 매장·모양·색·이름). 벽·선반 그림·교체 슬롯(products/<slot>)·프롬프트 문서의 단일 기준
+    productCatalog.ts   # 위 JSON 의 타입·조회
+    productWall.ts   # 진열 벽(마스크팩/과자) 그림: 줄마다 모양(파우치·상자·단지·병·봉지·컵)·크기를 섞고, 이미지가 있는 상품만 그 자리를 덮음
+    shelfProducts.ts # 가운데 진열대 상품: 상품 16종 아틀라스 1장 + 모양 다른 3D 도형 (재질 1개 → 드로우콜 1)
     cosmetics.ts     # (옛) 선반 탭 방식 화장품 가게. OLIVE TOWN 으로 대체돼 지금은 연결 안 됨
     cosmeticsData.ts # 상품 데이터(한글 라벨/영어 설명) + 데모 문구(팀 확인 필요)
     cosmeticsCopy.ts # 화장품 가게 새 문구 한곳에: 탭·앱 유도(CTA)·영수증 데이터·물어볼 말 카드 (팀 확인 필요)
@@ -105,6 +109,7 @@ src/
     quality.ts       # 성능 등급(low/mid/high) 판정 + FrameGovernor(프레임 낮으면 한 단계씩 내림). ?quality=low|mid|high 로 강제
     lighting.ts      # 거리 조명: 반구광 + 해(그림자, 플레이어 따라다니는 작은 영역) + 보조광. 그림자 표시 도우미
     postfx.ts        # 번짐(bloom) 후처리. 높은 등급만 동적 import (낮은 등급은 청크 다운로드도 없음)
+  scripts/           # npm run textures(원본→WebP), npm run prompts(힉스필드 프롬프트 문서), 빌드 때 textures/manifest.json 생성
   assets/
     textureSlots.ts  # 교체 이미지 로더: textures/manifest.json 으로 있는 파일만 요청, 큰 이미지는 등급별 상한으로 축소, 아틀라스 칸 교체
   links.ts           # KOIN 앱 주소(기기별), 이 페이지 주소
