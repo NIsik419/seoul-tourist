@@ -13,11 +13,11 @@ import { hipRoof } from './roof';
  * 전부 저폴리 + 캔버스 텍스처. 건물은 재질별로 합쳐 드로우콜을 줄인다. 실제 상호·사진 없음.
  */
 export const GBG_SPOTS: Spot[] = [
-  { id: 'gate', label: 'Gwanghwamun Gate', ko: '광화문', kind: 'stage', side: 1, x: 0, color: 0xd84a3a, at: { x: -58, z: 0 }, enterText: 'Enter' },
-  { id: 'ticket', label: 'Ticket Office', ko: '매표소', kind: 'stage', side: 1, x: 0, color: 0xffd166, at: { x: -44, z: -6.2 }, enterText: 'Enter' },
-  { id: 'hall', label: 'Geunjeongjeon Hall', ko: '근정전', kind: 'stage', side: 1, x: 0, color: 0x3ccf8e, at: { x: 11, z: 6.2 }, enterText: 'Enter' },
-  { id: 'pavilion', label: 'Gyeonghoeru Pavilion', ko: '경회루', kind: 'stage', side: 1, x: 0, color: 0x8ecae6, at: { x: 40, z: -3.4 }, enterText: 'Enter' },
-  { id: 'alley', label: 'Restaurant Alley', ko: '식당 골목', kind: 'stage', side: 1, x: 0, color: 0xff7b39, at: { x: 66, z: 6.4 }, enterText: 'Enter' },
+  { id: 'gate', label: 'Gwanghwamun Gate', ko: '광화문', kind: 'stage', side: 1, x: 0, color: 0xd84a3a, at: { x: -58, z: 0 }, enterText: 'Scan' },
+  { id: 'ticket', label: 'Ticket Office', ko: '매표소', kind: 'stage', side: 1, x: 0, color: 0xffd166, at: { x: -44, z: -6.2 }, enterText: 'Scan' },
+  { id: 'hall', label: 'Geunjeongjeon Hall', ko: '근정전', kind: 'stage', side: 1, x: 0, color: 0x3ccf8e, at: { x: 11, z: 6.2 }, enterText: 'Scan' },
+  { id: 'pavilion', label: 'Gyeonghoeru Pavilion', ko: '경회루', kind: 'stage', side: 1, x: 0, color: 0x8ecae6, at: { x: 40, z: -3.4 }, enterText: 'Scan' },
+  { id: 'alley', label: 'Restaurant Alley', ko: '식당 골목', kind: 'stage', side: 1, x: 0, color: 0xff7b39, at: { x: 66, z: 6.4 }, enterText: 'Scan' },
 ];
 
 export const GBG_BOUNDS = { minX: -68, maxX: 78, maxAbsZ: 8.6 };
@@ -173,6 +173,25 @@ export function createGyeongbokgung(): GbgRegion {
     const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 6), lambert(col));
     m.position.set(mx, h / 2 - 1, mz);
     solid.add(m);
+  }
+
+  // 지점마다 스캔 안내 팻말 (가까이 가면 [Scan]): 길 쪽(-x)에서 읽힌다
+  for (const sp of GBG_SPOTS) {
+    const sx = sp.id === 'hall' ? 11.4 : sp.at!.x;
+    const sz = sp.id === 'gate' ? 3.4 : sp.id === 'hall' ? 7.0 : sp.at!.z + (sp.at!.z >= 0 ? -1.8 : 1.8);
+    for (const dz of [-0.75, 0.75]) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.1, 2.1, 0.1), lambert(C.wood));
+      post.position.set(sx, 1.05, sz + dz);
+      solid.add(post);
+    }
+    const board = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.2), new THREE.MeshBasicMaterial({ map: scanSignTex(sp.ko, sp.label) }));
+    board.position.set(sx - 0.07, 1.75, sz);
+    board.rotation.y = -Math.PI / 2;
+    scene.add(board);
+    const back = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.3, 2.0), lambert(0x2b2118));
+    back.position.set(sx, 1.75, sz);
+    solid.add(back);
+    obstacles.push({ x: sx, z: sz, r: 0.5 });
   }
 
   scene.add(mergeStatic(solid));
@@ -434,6 +453,30 @@ function skyTex(): THREE.CanvasTexture {
   grad.addColorStop(1, '#e9f1f7');
   g.fillStyle = grad;
   g.fillRect(0, 0, 8, 256);
+  return toTex(c);
+}
+
+/** 스캔 안내 팻말: 한글 이름 + 영어 이름 + 'SCAN WITH KOIN' 띠 */
+function scanSignTex(ko: string, en: string): THREE.CanvasTexture {
+  const [c, g] = canvas(512, 320);
+  g.fillStyle = '#1f3d34';
+  g.fillRect(0, 0, 512, 320);
+  g.strokeStyle = '#d9b44a';
+  g.lineWidth = 8;
+  g.strokeRect(8, 8, 496, 304);
+  g.fillStyle = '#f2d98a';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.font = `bold 96px ${KO_FONT}`;
+  g.fillText(ko, 256, 100, 460);
+  g.fillStyle = '#ffffff';
+  g.font = `bold 38px Arial, sans-serif`;
+  g.fillText(en, 256, 190, 460);
+  g.fillStyle = '#ff6b6b';
+  g.fillRect(70, 230, 372, 60);
+  g.fillStyle = '#ffffff';
+  g.font = `bold 32px Arial, sans-serif`;
+  g.fillText('SCAN WITH KOIN', 256, 262);
   return toTex(c);
 }
 

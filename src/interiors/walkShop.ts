@@ -75,6 +75,13 @@ export abstract class WalkShop implements Experience {
   private readonly tmpAnchor = new THREE.Vector3();
   private readonly move: MoveVector = { x: 0, y: 0 };
   private readonly scanMs: number;
+  /** 스캔 확대 연출: 0 = 평소 시점, 1 = 대상으로 다가가 화각 좁힘 */
+  private zoom = 0;
+  private zoomTarget = 0;
+  private readonly zoomAnchor = new THREE.Vector3();
+  private baseFov = FOV;
+  private scanning = false;
+  private readonly tmpLook = new THREE.Vector3();
 
   constructor(protected readonly opts: WalkShopOptions) {
     this.title = opts.title;
@@ -119,6 +126,10 @@ export abstract class WalkShop implements Experience {
     window.removeEventListener('keydown', this.onKey);
     this.picker.detach();
     window.clearTimeout(this.scanTimer);
+    this.scanning = false;
+    this.zoom = this.zoomTarget = 0;
+    this.camera.fov = this.baseFov;
+    this.camera.updateProjectionMatrix();
     this.input?.dispose();
     this.input = null;
     this.card?.hide();
@@ -143,6 +154,7 @@ export abstract class WalkShop implements Experience {
     this.move.y = wx;
     this.player.update(dt, this.move);
     this.rig.update(dt, this.player.position);
+    this.applyZoom(dt);
     this.tick(dt, time);
     hud.setPlayer(this.player.position.x, this.player.position.z, this.player.facing);
 
@@ -151,7 +163,8 @@ export abstract class WalkShop implements Experience {
 
   resize(width: number, height: number): void {
     this.camera.aspect = width / height;
-    this.camera.fov = width < height ? FOV + 14 : FOV;
+    this.baseFov = width < height ? FOV + 14 : FOV;
+    this.camera.fov = this.baseFov * (1 - 0.38 * this.zoom);
     this.camera.updateProjectionMatrix();
   }
 
@@ -168,9 +181,44 @@ export abstract class WalkShop implements Experience {
     this.hud.hidePrompt();
     this.hud.setDim(true);
     this.setGlow(null);
-    const s = this.picker.toScreen(this.tmpAnchor.copy(it.anchor));
-    this.card.showScanning(s.x, s.y);
-    this.scanTimer = window.setTimeout(done, this.scanMs);
+    this.zoomTarget = 1;
+    this.zoomAnchor.copy(it.anchor);
+    this.scanning = true;
+    this.scanTimer = window.setTimeout(() => {
+      this.scanning = false;
+      done();
+    }, this.scanMs);
+  }
+
+  /** 스캔하는 물건 쪽으로 다가가며 화각을 좁힌다 (3D 확대 연출). 카드를 닫으면 되돌아간다 */
+  private applyZoom(dt: number): void {
+    const cam = this.camera;
+    this.zoom += (this.zoomTarget - this.zoom) * (1 - Math.exp(-dt * 6));
+    if (this.zoomTarget === 0 && this.zoom < 0.003) {
+      if (this.zoom !== 0) {
+        this.zoom = 0;
+        cam.fov = this.baseFov;
+        cam.updateProjectionMatrix();
+      }
+      return;
+    }
+    const z = this.zoom;
+    cam.getWorldDirection(this.tmpLook);
+    this.tmpLook.multiplyScalar(6).add(cam.position); // 평소 바라보던 점
+    this.tmpLook.lerp(this.zoomAnchor, z);
+    // 세로 화면은 카드가 아래를 덮으므로 물건이 위쪽에 보이게
+    this.tmpLook.y -= (cam.aspect < 1 ? 0.8 : 0.1) * z;
+    cam.position.lerp(this.zoomAnchor, 0.4 * z);
+    cam.lookAt(this.tmpLook);
+    cam.fov = this.baseFov * (1 - 0.38 * z);
+    cam.updateProjectionMatrix();
+    // 뷰파인더가 확대된 물건을 따라가게
+    if (this.scanning && this.card) {
+      cam.updateMatrixWorld();
+      cam.matrixWorldInverse.copy(cam.matrixWorld).invert();
+      const s = this.picker.toScreen(this.tmpAnchor.copy(this.zoomAnchor));
+      this.card.showScanning(s.x, s.y);
+    }
   }
 
   /** 스캔 없이 카드만 열 때 */
@@ -182,6 +230,7 @@ export abstract class WalkShop implements Experience {
   }
 
   private closeCard(): void {
+    this.zoomTarget = 0;
     this.card?.hide();
     this.locked = false;
     this.hud?.setDim(false);

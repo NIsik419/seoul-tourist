@@ -32,6 +32,12 @@ export class GbgPoint implements Experience {
   private body!: HTMLDivElement;
   private timer = 0;
   private t = 0;
+  private baseFov: number = CAMERA.fov;
+  /** 들어온 순간부터 스캔 확대 연출 (넓은 화각·먼 위치 → 지점으로 다가옴) */
+  private introAt = -1;
+  private zoomGoal = 0;
+  private zoomK = 0;
+  private readonly away = new THREE.Vector3();
 
   constructor(
     readonly scene: THREE.Scene,
@@ -51,23 +57,44 @@ export class GbgPoint implements Experience {
     this.finder.append(el('div', 'scan-finder-line'), text('div', 'scan-finder-text', 'Scanning…'));
     this.sheet = el('div', 'scan-sheet cg-sheet');
     ctx.content.append(this.finder, this.sheet);
-    this.setTab(0);
+    // 지점에 들어오면 뷰파인더 스캔 + 확대 연출 후 카드가 열린다
+    this.introAt = -1;
+    this.zoomGoal = 0;
+    this.zoomK = 0;
+    this.finder.classList.add('visible');
+    window.clearTimeout(this.timer);
+    this.timer = window.setTimeout(() => {
+      this.finder.classList.remove('visible');
+      this.setTab(0);
+    }, SCAN_MS);
   }
 
   leave(): void {
     window.clearTimeout(this.timer);
   }
 
-  update(_dt: number, time: number): void {
+  update(dt: number, time: number): void {
     this.t = time;
-    this.camera.position.set(this.view.cam.x + Math.sin(this.t * 0.4) * 0.5, this.view.cam.y, this.view.cam.z);
+    if (this.introAt < 0) this.introAt = time;
+    const p = Math.min(1, (time - this.introAt) / (SCAN_MS / 1000));
+    const ease = 1 - Math.pow(1 - p, 3);
+    this.zoomK += (this.zoomGoal - this.zoomK) * (1 - Math.exp(-dt * 6));
+    // 먼 곳(뒤로 14m)에서 다가오며 화각이 좁아진다. 항목을 스캔하면 한 번 더 확대
+    this.away.copy(this.view.cam).sub(this.view.look).setY(0).normalize().multiplyScalar(14 * (1 - ease));
+    this.camera.position.set(this.view.cam.x + Math.sin(this.t * 0.4) * 0.5, this.view.cam.y, this.view.cam.z).add(this.away);
     this.camera.lookAt(this.view.look);
+    const fov = this.baseFov * (1 + 0.5 * (1 - ease)) * (1 - 0.22 * this.zoomK);
+    if (Math.abs(fov - this.camera.fov) > 0.01) {
+      this.camera.fov = fov;
+      this.camera.updateProjectionMatrix();
+    }
   }
 
   resize(w: number, h: number): void {
     this.camera.aspect = w / h;
     // 가로가 좁은 화면은 시야를 넓혀 건물이 보이게
-    this.camera.fov = w < h ? CAMERA.fov + 18 : CAMERA.fov;
+    this.baseFov = w < h ? CAMERA.fov + 18 : CAMERA.fov;
+    this.camera.fov = this.baseFov;
     // 하단(세로)·오른쪽(가로) 카드에 가리지 않게 그림을 위/왼쪽으로 밀어 올린다
     if (w < h) this.camera.setViewOffset(w, h, 0, h * 0.24, w, h);
     else this.camera.setViewOffset(w, h, w * 0.18, 0, w, h);
@@ -89,6 +116,7 @@ export class GbgPoint implements Experience {
   }
 
   private show(sec: Section): void {
+    this.zoomGoal = 0;
     this.sheet.textContent = '';
     this.sheet.classList.remove('visible');
     if (this.copy.tabs.length > 1) {
@@ -135,6 +163,7 @@ export class GbgPoint implements Experience {
   }
 
   private scan(sec: Extract<Section, { kind: 'scan' }>, it: ScanItem): void {
+    this.zoomGoal = 1;
     this.sheet.classList.remove('visible');
     this.finder.classList.add('visible');
     this.timer = window.setTimeout(() => {
