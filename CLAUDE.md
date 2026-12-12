@@ -70,6 +70,8 @@ src/
     cosmeticsCopy.ts # 화장품 가게 새 문구 한곳에: 탭·앱 유도(CTA)·영수증 데이터·물어볼 말 카드 (팀 확인 필요)
     drugstoreWall.ts # 화장품 가게 뒷벽: 가상 브랜드 존 5개, 네임플레이트, 모델 광고(그림), 기울어진 테스터 트레이, LED 헤더, CCTV
     variety.ts       # (옛) 생활용품 가게 + 예산 미니게임. DASO 로 대체돼 지금은 연결 안 됨
+    partnerRestaurant.ts # 제휴 식당(가상 삼겹살집) 걷는 내부: 한글 벽 메뉴판 [E] → RestaurantUi(영어 메뉴·주문·영수증), 입구 입간판 쿠폰. 간판·입간판·쿠폰은 partnerConfig 데이터
+    partnerConfig.ts # 제휴 식당 데이터(이름·간판/입간판 https 그림 주소·쿠폰 문구). public/partner.json 을 읽어 덮어씀, 실패하면 기본값
     restaurant.ts    # 고깃집 내부: 한글 메뉴판 탭 → 영어 메뉴·주문 → 한글 영수증 → 영어 내역 (KOIN 인식 데모)
     restaurantData.ts # 메뉴·영수증 데이터 (가상 가게, 예시 가격: 팀 확인 필요)
     photoStudio.ts   # 4컷 사진관(가상) 내부: 소품 진열대, 키오스크(프레임·결제 안내), 부스 3칸, 스트립 포스터 벽. 부스 [E] → PhotoBooth 를 위에 열고(ctx.open) 끝나면 돌아옴

@@ -7,6 +7,10 @@
 /models/*
   Cache-Control: public, max-age=604800
 
+# 제휴 식당 데이터(간판·쿠폰)는 자주 바뀔 수 있어 짧게
+/partner.json
+  Cache-Control: public, max-age=300
+
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin

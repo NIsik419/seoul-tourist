@@ -13,7 +13,8 @@ import type { Experience } from './interiors/experience';
 import { ExperienceHost } from './interiors/host';
 import { PhotoBooth } from './interiors/photoBooth';
 import { PhotoStudio } from './interiors/photoStudio';
-import { KbbqRestaurant } from './interiors/restaurant';
+import { loadPartnerConfig } from './interiors/partnerConfig';
+import { PartnerRestaurant } from './interiors/partnerRestaurant';
 import { DasoShop } from './interiors/dasoShop';
 import { CameraRig } from './player/cameraRig';
 import { Player } from './player/player';
@@ -126,6 +127,7 @@ function start() {
   rig.update(0, player.position, true);
 
   // ---------- Input / UI ----------
+  void loadPartnerConfig(); // 제휴 식당 간판·쿠폰 데이터 (public/partner.json)
   const hud = new Hud(app);
   const input = new InputManager([new KeyboardInput(), new JoystickInput(hud.root)]);
   let tour = new Tour(SPOTS);
@@ -175,7 +177,14 @@ function start() {
         },
         inventory: () => tour.inventory,
       }),
-    bbq: () => new KbbqRestaurant(renderer.domElement, spotById('bbq')),
+    bbq: () =>
+      new PartnerRestaurant(renderer.domElement, spotById('bbq'), {
+        onCollect: (item) => {
+          tour.inventory.push(item);
+          hud.setHotbar(tour.inventory);
+        },
+        inventory: () => tour.inventory,
+      }),
     photo: () =>
       new PhotoStudio(renderer.domElement, spotById('photo'), {
         onCollect: (item) => {

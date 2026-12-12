@@ -272,7 +272,7 @@ function canvasTex(w: number, h: number, draw: (g: CanvasRenderingContext2D) => 
 }
 
 /** 한글 전용 가로 메뉴판: 어두운 나무판 + 흰 글씨 */
-function menuBoardTexture(): THREE.CanvasTexture {
+export function menuBoardTexture(): THREE.CanvasTexture {
   return canvasTex(1024, 512, (g) => {
     g.fillStyle = '#3b2a1c';
     g.fillRect(0, 0, 1024, 512);
@@ -329,7 +329,7 @@ function stripTexture(i: number): THREE.CanvasTexture {
   });
 }
 
-function framedFood(x: number, kind: 'samgyeopsal' | 'ramyeon'): THREE.Group {
+export function framedFood(x: number, kind: 'samgyeopsal' | 'ramyeon'): THREE.Group {
   const g = new THREE.Group();
   const tex = canvasTex(256, 256, (c) => {
     c.fillStyle = '#fff7e6';

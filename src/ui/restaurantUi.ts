@@ -69,6 +69,8 @@ export class RestaurantUi {
 
   dispose(): void {
     window.clearTimeout(this.timer);
+    this.finder.remove();
+    this.sheet.remove();
   }
 
   private go(step: RestaurantStep): void {

@@ -1,0 +1,15 @@
+{
+  "name": "Pork Belly House",
+  "ko": "삼겹살집",
+  "signUrl": "",
+  "standeeUrl": "",
+  "coupon": {
+    "title": "KOIN Friend Coupon",
+    "ko": "쿠폰 · 음료 1병 서비스",
+    "lines": [
+      "Show this screen to the staff and get one free soft drink with your meal.",
+      "Valid for one table. Ask the staff: \"쿠폰 있어요\" (I have a coupon).",
+      "Demo text: the real coupon rules come from the partner restaurant."
+    ]
+  }
+}

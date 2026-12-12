@@ -13,6 +13,28 @@ export function slotTexture(name: string, fallback: THREE.Texture): THREE.Textur
   return fallback;
 }
 
+/**
+ * 데이터(JSON)로 받은 이미지 주소(https)를 같은 텍스처에 비동기로 끼운다. 주소가 없거나 실패하면 fallback 그림 그대로.
+ * 제휴 식당 간판·입간판처럼 가게마다 바뀌는 그림용 (서버 코드 없이 정적 JSON + 이미지 주소).
+ */
+export function urlTexture(url: string | undefined, fallback: THREE.Texture): THREE.Texture {
+  if (url && /^https:\/\//.test(url)) {
+    const loader = new THREE.ImageLoader();
+    loader.setCrossOrigin('anonymous');
+    loader
+      .loadAsync(url)
+      .then((img) => {
+        fallback.image = img;
+        fallback.colorSpace = THREE.SRGBColorSpace;
+        fallback.needsUpdate = true;
+      })
+      .catch(() => {
+        /* 실패하면 코드 그림 유지 */
+      });
+  }
+  return fallback;
+}
+
 async function load(name: string, tex: THREE.Texture): Promise<void> {
   for (const ext of EXTS) {
     const url = `${import.meta.env.BASE_URL}textures/${name}.${ext}`;

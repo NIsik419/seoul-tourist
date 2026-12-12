@@ -24,6 +24,8 @@ export interface ShellTheme {
   wall?: number;
   /** 오른쪽 벽 색 (기본 wall) */
   rightWall?: number;
+  /** 바닥 재질 (기본: 베이지 타일) */
+  floor?: THREE.Material;
 }
 
 export function buildShell(scene: THREE.Scene, theme: ShellTheme): void {
@@ -45,7 +47,7 @@ export function buildShell(scene: THREE.Scene, theme: ShellTheme): void {
   // 바닥 (밝은 베이지 타일) + 노란 안내선
   const tiles = floorTexture();
   tiles.repeat.set(15, 6);
-  scene.add(new THREE.Mesh(new THREE.PlaneGeometry(30, 12).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ map: tiles })));
+  scene.add(new THREE.Mesh(new THREE.PlaneGeometry(30, 12).rotateX(-Math.PI / 2), theme.floor ?? new THREE.MeshLambertMaterial({ map: tiles })));
   const yellow = lambert(0xf2c12e);
   const line = (x: number, z: number, w: number, d: number) => add(new THREE.BoxGeometry(w, 0.012, d), yellow, x, 0.012, z);
   line(8.5, -2.6, 9, 0.12);
