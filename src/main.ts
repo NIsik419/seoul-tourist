@@ -254,6 +254,7 @@ function start() {
     hud.setNearbySpot(null);
     hud.setQuest('Palace Quest', 'Visit the palace points');
     hud.setProgress(0, GBG_SPOTS.length);
+    hud.setHotbar([]);
     hud.setHint('Walk north to Gwanghwamun Gate');
     hud.setVisible(true);
     input.enabled = true;
@@ -299,6 +300,18 @@ function start() {
       tour.markVisited(spot);
       hud.setProgress(tour.visited.size, activeSpots.length);
       if (region === 'hongdae') miniMap.draw(tour.visited);
+      if (region === 'gbg') {
+        // 지점마다 도장(핫바)과 퀘스트 진행 문구
+        const stamp: Record<string, { icon: string; label: string }> = {
+          gate: { icon: '⛩️', label: 'Gate' },
+          ticket: { icon: '🎫', label: 'Ticket' },
+          hall: { icon: '🏯', label: 'Throne' },
+          pavilion: { icon: '🌸', label: 'Pavilion' },
+          alley: { icon: '🍚', label: 'Alley' },
+        };
+        if (first && stamp[spot.id]) tour.inventory.push(stamp[spot.id]);
+        hud.setHotbar(tour.inventory);
+      }
       if (tour.isComplete && first) openFinale();
     },
   });

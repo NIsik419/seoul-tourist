@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { createSpotMarkers, type Spot, type SpotMarkers } from '../../world/spots';
 import { lambert } from '../../world/materials';
 import { mergeStatic } from '../../world/mergeStatic';
+import { createFigure, type FigureVariant } from '../../player/outfit';
 import { createPedestrians } from '../../world/pedestrians';
 import type { Obstacle } from '../../world/stalls';
 import { hipRoof } from './roof';
@@ -62,8 +63,8 @@ export function createGyeongbokgung(): GbgRegion {
   const scene = new THREE.Scene();
   scene.background = skyTex();
   scene.fog = new THREE.Fog(0xdbe8f4, 45, 125);
-  scene.add(new THREE.HemisphereLight(0xe3eeff, 0x8d826f, 1.75));
-  const sun = new THREE.DirectionalLight(0xfff0d6, 1.05);
+  scene.add(new THREE.HemisphereLight(0xf2f7ff, 0xb3a58a, 2.2));
+  const sun = new THREE.DirectionalLight(0xfff3dc, 1.15);
   sun.position.set(-20, 30, -12);
   scene.add(sun);
 
@@ -71,9 +72,16 @@ export function createGyeongbokgung(): GbgRegion {
   const obstacles: Obstacle[] = [];
 
   // ---- 바닥 ----
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(220, 70).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ map: groundTex(220, 70, 0xb9b4a7) }));
+  // 바깥은 잔디, 담 안쪽과 식당 골목은 밝은 박석 마당
+  const lawn = new THREE.Mesh(new THREE.PlaneGeometry(240, 120).rotateX(-Math.PI / 2), lambert(0x8cc46a));
+  lawn.position.set(5, -0.02, 0);
+  scene.add(lawn);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(150, 19.4).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ map: groundTex(150, 19.4, 0xd4ccba) }));
   ground.position.set(5, 0, 0);
   scene.add(ground);
+  const alleyGround = new THREE.Mesh(new THREE.PlaneGeometry(30, 30).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ map: groundTex(30, 30, 0xcfc4ae) }));
+  alleyGround.position.set(69, 0.005, 0);
+  scene.add(alleyGround);
   const path = new THREE.Mesh(new THREE.PlaneGeometry(150, 4.4).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ map: groundTex(150, 4.4, 0xd9d5c8) }));
   path.position.set(5, 0.02, 0);
   scene.add(path);
@@ -86,7 +94,7 @@ export function createGyeongbokgung(): GbgRegion {
     }
   }
   // 문 앞 수문장 2명 (붉은 옷) + 해태 돌 2개
-  for (const sz of [-4.2, 4.2]) solid.add(guard(-34, sz, sz < 0 ? 0xc43a2c : 0x2f5aa8));
+  for (const sz of [-4.2, 4.2]) scene.add(guard(-34, sz, sz < 0 ? 0xc43a2c : 0x2f5aa8));
   for (const sz of [-6.5, 6.5]) {
     const base = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.7, 1.6), lambert(C.stoneDark));
     base.position.set(-40, 0.35, sz);
@@ -138,6 +146,28 @@ export function createGyeongbokgung(): GbgRegion {
     }
   }
 
+  // 은행나무(노랑)·벚나무(분홍) + 담 밑 꽃밭·덤불 (색을 더해 밝게)
+  for (const [tx, tz, col] of [[-48, -7.5, 0xf2c744], [-36, 7.8, 0xf6a8c4], [-8, -7.8, 0xf2c744], [32, 7.8, 0xf6a8c4], [58, -7.8, 0xf2c744], [-60, 7.8, 0xf6a8c4]] as const) {
+    const t = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.26, 2.4, 6), tr);
+    t.position.set(tx, 1.2, tz);
+    const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(1.7, 1), lambert(col));
+    crown.position.set(tx, 3.4, tz);
+    solid.add(t, crown);
+  }
+  const bushMat = lambert(0x5fae52);
+  const flowerCols = [0xf48fb1, 0xffd54f, 0xffffff, 0xff8a65];
+  for (let x = -62; x <= 76; x += 4.6) {
+    for (const sz of [-1, 1]) {
+      const bush = new THREE.Mesh(new THREE.IcosahedronGeometry(0.62, 0), bushMat);
+      bush.position.set(x, 0.4, sz * 8.95);
+      bush.scale.set(1.5, 0.8, 1);
+      solid.add(bush);
+      const fl = new THREE.Mesh(new THREE.SphereGeometry(0.16, 6, 4), lambert(flowerCols[(Math.round(x / 4.6) + (sz > 0 ? 1 : 0)) % 4]));
+      fl.position.set(x + 0.5, 0.78, sz * 8.55);
+      solid.add(fl);
+    }
+  }
+
   // ---- 북악산 느낌의 먼 산 ----
   for (const [mx, mz, r, h, col] of [[120, -22, 38, 30, 0x7e8f7d], [128, 18, 44, 36, 0x74867a], [108, 44, 34, 22, 0x879886], [110, -52, 36, 24, 0x879886]] as const) {
     const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 6), lambert(col));
@@ -146,6 +176,15 @@ export function createGyeongbokgung(): GbgRegion {
   }
 
   scene.add(mergeStatic(solid));
+  // 한복 입은 가만히 선 관람객 (사진 찍는 사람들): 홍대와 같은 캐릭터 몸에 한복 치마·저고리
+  for (const [hx, hz, hv, c1, c2] of [
+    [-50, 3.5, 'sara', 0xf2a1b8, 0xfff2f6],
+    [-49, 4.6, 'minho', 0x7fb0e6, 0xf5f0e0],
+    [14, -4.6, 'sara', 0xa8d8a0, 0xfff7c4],
+    [44, 4.5, 'sara', 0xd9b3f2, 0xffffff],
+  ] as [number, number, FigureVariant, number, number][]) {
+    scene.add(hanbokVisitor(hx, hz, hv, c1, c2, hx < 0 ? 0 : Math.PI));
+  }
   // 한복 입은 관람객들 (분홍·하늘·노랑·연두 …)
   const visitors = createPedestrians({
     count: 12,
@@ -284,17 +323,43 @@ function wall(x0: number, x1: number, z: number): THREE.Group {
   return g;
 }
 
+/** 수문장: 캐릭터 몸 + 긴 붉은/푸른 겉옷 + 검은 갓 + 창 */
 function guard(x: number, z: number, color: number): THREE.Group {
   const g = new THREE.Group();
-  const robe = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.42, 1.2, 8), lambert(color));
-  robe.position.set(x, 0.8, z);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 6), lambert(0xe8c9a5));
-  head.position.set(x, 1.62, z);
-  const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.12, 8), lambert(0x1c1c20));
-  hat.position.set(x, 1.82, z);
-  const spear = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.6, 5), lambert(0x7a5a3a));
-  spear.position.set(x + 0.4, 1.3, z);
-  g.add(robe, head, hat, spear);
+  g.position.set(x, 0, z);
+  g.rotation.y = -Math.PI / 2; // 길(-x) 쪽을 봄
+  const fig = createFigure('minho');
+  g.add(fig.root);
+  const robe = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.5, 0.95, 10), lambert(color));
+  robe.position.y = 0.62;
+  const sash = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.1, 10), lambert(0x1c1c20));
+  sash.position.y = 1.0;
+  const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.03, 12), lambert(0x1c1c20));
+  brim.position.y = 1.86;
+  const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.22, 10), lambert(0x1c1c20));
+  crown.position.y = 1.97;
+  const spear = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.5, 5), lambert(0x7a5a3a));
+  spear.position.set(0.42, 1.25, 0.1);
+  const tip = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.25, 5), lambert(0xc9ccd2));
+  tip.position.set(0.42, 2.6, 0.1);
+  g.add(robe, sash, brim, crown, spear, tip);
+  return g;
+}
+
+/** 한복 관람객: 몸 위에 치마(통 모양 원뿔)와 저고리 색 */
+function hanbokVisitor(x: number, z: number, variant: FigureVariant, skirt: number, top: number, ry: number): THREE.Group {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  g.rotation.y = ry;
+  const fig = createFigure(variant);
+  g.add(fig.root);
+  const sk = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.52, 0.95, 10), lambert(skirt));
+  sk.position.y = 0.58;
+  const jk = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.3, 0.42, 10), lambert(top));
+  jk.position.y = 1.2;
+  const ribbon = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.34, 0.03), lambert(skirt));
+  ribbon.position.set(0, 1.15, 0.28);
+  g.add(sk, jk, ribbon);
   return g;
 }
 
