@@ -103,6 +103,7 @@ src/
     gbg.facts.json   # 운영 시간·입장료·한복 규칙 등 사실 데이터 (출처·확인일 포함, 방문 전 재확인)
   links.ts           # KOIN 앱 주소(기기별), 이 페이지 주소
   ui/
+    placesMenu.ts    # 장소 메뉴(첫 화면 + HUD 📍 버튼): 홍대 거리·매장·경복궁·지하철로 바로 이동. 순서 흐름은 그대로
     hud.ts           # 진행도, 안내 문구, Enter/Watch 버튼, 토스트
     miniMap.ts       # 왼쪽 위 미니맵 + 지역 이름 (Hongdae Street / 홍대 걷고싶은거리)
     experienceFrame.ts # 체험 화면 공통 틀: Exit 버튼, 제목, 페이드

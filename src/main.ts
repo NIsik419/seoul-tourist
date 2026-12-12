@@ -3,7 +3,7 @@ import './ui/styles.css';
 import { StreetAmbience } from './audio/ambience';
 import { audio, type BusName } from './audio/engine';
 import { createMusic } from './audio/music';
-import { AUDIO, CAMERA, RENDER } from './config';
+import { AUDIO, CAMERA, PLAYER, RENDER } from './config';
 import { InputManager } from './controls/input';
 import { JoystickInput } from './controls/joystick';
 import { KeyboardInput } from './controls/keyboard';
@@ -14,6 +14,7 @@ import { ExperienceHost } from './interiors/host';
 import { PhotoBooth } from './interiors/photoBooth';
 import { PhotoStudio } from './interiors/photoStudio';
 import { loadPartnerConfig } from './interiors/partnerConfig';
+import { PlacesMenu } from './ui/placesMenu';
 import { SubwayStation } from './interiors/subwayStation';
 import { PartnerRestaurant } from './interiors/partnerRestaurant';
 import { DasoShop } from './interiors/dasoShop';
@@ -132,6 +133,11 @@ function start() {
   const hud = new Hud(app);
   const input = new InputManager([new KeyboardInput(), new JoystickInput(hud.root)]);
   let tour = new Tour(SPOTS);
+  const hongdaeTour = tour; // 지역을 오가도 홍대 진행도 유지
+  let gbgTour: Tour | null = null;
+  const hongdaeBounds = player.bounds;
+  const hongdaeObstacles = player.obstacles;
+  const hongdaeFar = camera.far;
   // 지역: 홍대 거리 → (마무리에서) 경복궁
   let region: 'hongdae' | 'gbg' = 'hongdae';
   let activeScene: THREE.Scene = scene;
@@ -216,6 +222,7 @@ function start() {
   let subwayDone = false;
   let subway: Experience | null = null;
   let openSubway: () => void = () => undefined;
+  let subwayViaMenu = false;
   const openFinale = () => {
     input.reset();
     input.enabled = false;
@@ -250,7 +257,7 @@ function start() {
     player.bounds = GBG_BOUNDS;
     player.obstacles = gbg.obstacles;
     player.object.position.copy(GBG_START);
-    tour = new Tour(GBG_SPOTS);
+    tour = gbgTour ??= new Tour(GBG_SPOTS);
     camera.far = 140;
     camera.updateProjectionMatrix();
     rig.update(0, player.position, true);
@@ -258,9 +265,37 @@ function start() {
     hud.hideFinish();
     hud.setNearbySpot(null);
     hud.setQuest('Palace Quest', 'Visit the palace points');
-    hud.setProgress(0, GBG_SPOTS.length);
-    hud.setHotbar([]);
+    hud.setProgress(tour.visited.size, GBG_SPOTS.length);
+    hud.setHotbar(tour.inventory);
     hud.setHint('Walk north to Gwanghwamun Gate');
+    hud.setVisible(true);
+    input.enabled = true;
+    firstMove = true;
+  };
+  // 장소 메뉴에서 홍대 거리로 돌아오기 (경복궁 → 홍대)
+  const goHongdae = () => {
+    if (region === 'hongdae') return;
+    finale.hide();
+    region = 'hongdae';
+    activeScene = scene;
+    activeSpots = SPOTS;
+    gbg?.scene.remove(player.object, arrow.group);
+    scene.add(player.object, arrow.group);
+    player.bounds = hongdaeBounds;
+    player.obstacles = hongdaeObstacles;
+    player.object.position.set(PLAYER.startX, 0, 0);
+    tour = hongdaeTour;
+    camera.far = hongdaeFar;
+    camera.updateProjectionMatrix();
+    rig.update(0, player.position, true);
+    miniMap.root.style.display = '';
+    miniMap.draw(tour.visited);
+    hud.hideFinish();
+    hud.setNearbySpot(null);
+    hud.setQuest('Traveler Quest', 'Visit every spot');
+    hud.setProgress(tour.visited.size, SPOTS.length);
+    hud.setHotbar(tour.inventory);
+    hud.setHint(isTouch ? 'Drag on the left side to walk' : 'Use WASD or arrow keys to walk');
     hud.setVisible(true);
     input.enabled = true;
     firstMove = true;
@@ -300,8 +335,12 @@ function start() {
       player.object.visible = true;
       arrow.group.visible = true;
       if (exp === subway) {
-        subwayDone = true;
-        openFinale();
+        if (subwayViaMenu) {
+          subwayViaMenu = false; // 메뉴로 온 경우: 마무리 화면 없이 거리로 돌아감
+        } else {
+          subwayDone = true;
+          openFinale();
+        }
         return;
       }
       const spot = experienceSpot.get(exp);
@@ -337,9 +376,44 @@ function start() {
     });
     host.open(subway);
   };
+
+  // ---------- 장소 메뉴 (첫 화면 + HUD 📍 버튼): 순서 흐름은 그대로 두고 바로 가기 ----------
+  const places = new PlacesMenu(hud.root, app, [
+    {
+      title: 'Hongdae',
+      items: [
+        { id: 'street', icon: '🚶', label: 'Hongdae Street', ko: '홍대 거리' },
+        { id: 'cosmetics', icon: '🧴', label: 'OLIVE TOWN', ko: '화장품' },
+        { id: 'variety', icon: '🛍️', label: 'DASO', ko: '생활용품' },
+        { id: 'photo', icon: '📸', label: '4-Cut Photo Studio', ko: '4컷 사진관' },
+        { id: 'bbq', icon: '🥓', label: 'Partner Restaurant', ko: '삼겹살집' },
+        { id: 'busking', icon: '🎤', label: 'Busking Stage', ko: '버스킹' },
+      ],
+    },
+    { title: 'Seoul', items: [{ id: 'gbg', icon: '🏯', label: 'Gyeongbokgung', ko: '경복궁' }, { id: 'subway', icon: '🚇', label: 'Subway Ticket', ko: '지하철 표' }] },
+  ]);
+  places.onPick = (id) => {
+    if (host.active || host.isBusy) return;
+    if (id === 'gbg') {
+      if (region !== 'gbg') goGbg();
+      return;
+    }
+    if (id === 'subway') {
+      subwayViaMenu = true;
+      openSubway();
+      return;
+    }
+    goHongdae();
+    const spot = SPOTS.find((s) => s.id === id);
+    if (!spot) return; // 홍대 거리: 시작 지점
+    player.object.position.set(spot.x, 0, spot.side * 5.3);
+    rig.update(0, player.position, true);
+    openSpot(spot);
+  };
+  if (!new URLSearchParams(location.search).has('region')) places.open(true);
   if (new URLSearchParams(location.search).get('region') === 'subway') window.setTimeout(openSubway, 300);
 
-  hud.onEnter((spot: Spot) => {
+  const openSpot = (spot: Spot) => {
     if (host.active || host.isBusy || finale.isOpen) return;
     let exp = built.get(spot.id);
     if (!exp) {
@@ -350,7 +424,8 @@ function start() {
       experienceSpot.set(exp, spot);
     }
     host.open(exp);
-  });
+  };
+  hud.onEnter(openSpot);
 
   // PC: Enter 키로 들어가고 Esc 로 나오기
   window.addEventListener('keydown', (e) => {

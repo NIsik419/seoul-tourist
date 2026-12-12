@@ -1960,3 +1960,107 @@ canvas.scene {
   font-size: 12px;
   font-weight: 600;
 }
+
+/* ---------- 장소 메뉴 ---------- */
+.places-btn {
+  position: absolute;
+  top: max(10px, env(safe-area-inset-top));
+  right: calc(max(10px, env(safe-area-inset-right)) + 48px);
+  height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 20px;
+  background: rgba(27, 29, 42, 0.7);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  touch-action: manipulation;
+  pointer-events: auto;
+  z-index: 5;
+}
+
+.places {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(27, 29, 42, 0.55);
+  touch-action: manipulation;
+}
+
+.places[hidden] {
+  display: none;
+}
+
+.places-card {
+  width: min(460px, 100%);
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 20px 18px 18px;
+  border-radius: 20px;
+  background: #fff;
+  color: #1b1d2a;
+}
+
+.places-h {
+  margin: 0 0 4px;
+  font-size: 22px;
+}
+
+.places-sub {
+  margin: 0 0 14px;
+  font-size: 14px;
+  color: #5a5f73;
+}
+
+.places-start {
+  width: 100%;
+  margin-bottom: 10px;
+}
+
+.places-group {
+  margin: 12px 0 6px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #8a8fa3;
+}
+
+.places-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.places-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 14px;
+  background: #f2f4f8;
+  color: #1b1d2a;
+  text-align: left;
+  touch-action: manipulation;
+}
+
+.places-ic {
+  font-size: 22px;
+}
+
+.places-tx {
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.places-ko {
+  font-size: 12px;
+  color: #6b7186;
+}
