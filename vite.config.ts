@@ -1,4 +1,5 @@
 import { defineConfig, type Plugin } from 'vite';
+import { textureManifest } from './scripts/textureManifest.mjs';
 
 /**
  * index.html 의 __SITE_URL__ 을 배포 주소로 바꾼다 (og:image 는 절대 주소여야 함).
@@ -27,7 +28,7 @@ function siteUrl(): Plugin {
 export default defineConfig({
   // 상대 경로: Cloudflare Pages 루트든 하위 경로든 그대로 동작
   base: './',
-  plugins: [siteUrl()],
+  plugins: [siteUrl(), textureManifest()],
   build: {
     outDir: 'dist',
     // 인스타그램 인앱 브라우저(구형 iOS WebView 포함)까지 고려
@@ -37,7 +38,8 @@ export default defineConfig({
     rollupOptions: {
       output: {
         // three.js 를 별도 청크로 분리해 게임 코드 수정 시 캐시 재사용
-        manualChunks: (id) => (id.includes('node_modules/three') ? 'three' : undefined),
+        // 코어(build·src)만 묶는다: examples/jsm 후처리는 동적 import 로 따로 떨어져 높은 등급 기기만 내려받음
+        manualChunks: (id) => (/node_modules\/three\/(build|src)\//.test(id) ? 'three' : undefined),
       },
     },
   },

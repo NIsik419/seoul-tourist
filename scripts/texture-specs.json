@@ -1,0 +1,18 @@
+{
+  "street/wall-brick": [512, 256], "street/wall-concrete": [512, 256], "street/wall-beige": [512, 256], "street/wall-plaster": [512, 256],
+  "street/wall-brick-glow": [512, 256], "street/wall-concrete-glow": [512, 256], "street/wall-beige-glow": [512, 256], "street/wall-plaster-glow": [512, 256],
+  "street/store-cafe": [512, 256], "street/store-cream": [512, 256], "street/store-cool": [512, 256], "street/store-shutter": [512, 256],
+  "street/sign-v-*": [128, 512],
+  "street/sign-h-*": [512, 128],
+  "items/label-chips": [256, 384],
+  "items/label-*": [512, 384],
+  "items/packet-*": [240, 336],
+  "items/sticker-*": [160, 224],
+  "olive/mask-wall": [2048, 512], "olive/mask-header": [2048, 320], "olive/ranking-divider": [2048, 512],
+  "olive/standee": [512, 1024], "olive/street": [1536, 512], "olive/brand-sign": [1024, 192],
+  "daso/snack-wall": [2048, 512], "daso/snack-header": [2048, 320], "daso/souvenir-divider": [2048, 512],
+  "daso/street": [1536, 512], "daso/brand-sign": [1024, 192],
+  "photo/strip-wall": [2048, 512], "photo/street": [1536, 512], "photo/brand-sign": [1024, 192],
+  "restaurant/street": [1536, 512], "restaurant/menu-board": [1024, 512],
+  "subway/platform": [1536, 512], "subway/route-map": [2048, 560]
+}

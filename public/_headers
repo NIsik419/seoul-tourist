@@ -7,6 +7,10 @@
 /models/*
   Cache-Control: public, max-age=604800
 
+# 교체 텍스처와 목록(manifest.json). 규칙이 겹치면 헤더가 합쳐져서 한 규칙으로 둔다. 이미지는 ?v= 로 갱신됨
+/textures/*
+  Cache-Control: public, max-age=600
+
 # 제휴 식당 데이터(간판·쿠폰)는 자주 바뀔 수 있어 짧게
 /partner.json
   Cache-Control: public, max-age=300

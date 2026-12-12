@@ -3,7 +3,10 @@ import './ui/styles.css';
 import { StreetAmbience } from './audio/ambience';
 import { audio, type BusName } from './audio/engine';
 import { createMusic } from './audio/music';
-import { AUDIO, CAMERA, PLAYER, RENDER } from './config';
+import { AUDIO, CAMERA, LIGHTING, PLAYER, RENDER, type QualityTier } from './config';
+import { StreetLighting, markShadows } from './render/lighting';
+import { PostFx } from './render/postfx';
+import { FrameGovernor, quality } from './render/quality';
 import { InputManager } from './controls/input';
 import { JoystickInput } from './controls/joystick';
 import { KeyboardInput } from './controls/keyboard';
@@ -57,7 +60,10 @@ function createRenderer(): THREE.WebGLRenderer | null {
       powerPreference: 'default',
       stencil: false,
     });
-    renderer.setPixelRatio(Math.min(dpr, RENDER.maxPixelRatio));
+    renderer.setPixelRatio(Math.min(dpr, RENDER.maxPixelRatio, quality.settings.pixelRatio));
+    // 색을 보존하면서 밝은 곳만 눌러 주는 톤 매핑 (MeshLambert/Basic 에 비용 거의 없음). 후처리 쓸 때는 OutputPass 가 같은 값을 적용
+    renderer.toneMapping = THREE.NeutralToneMapping;
+    renderer.toneMappingExposure = LIGHTING.exposure;
     renderer.domElement.className = 'scene';
     return renderer;
   } catch {
@@ -85,14 +91,15 @@ function start() {
   // 밝고 캐주얼한 오후: 맑은 하늘 + 따뜻한 햇빛 (그림자는 쓰지 않음)
   scene.background = daySkyTexture();
   scene.fog = new THREE.Fog(DAY.fog, RENDER.fogNear, RENDER.fogFar);
-  scene.add(new THREE.HemisphereLight(0xeaf4ff, 0xb9a88f, 2.1));
-  const sun = new THREE.DirectionalLight(0xfff1d6, 1.1);
-  sun.position.set(-25, 14, 10);
-  scene.add(sun);
+  const lighting = new StreetLighting(scene);
+  lighting.apply(renderer);
+  const postfx = new PostFx(renderer);
+  postfx.prepare();
 
   const camera = new THREE.PerspectiveCamera(CAMERA.fov, 1, 0.1, RENDER.fogFar + 10);
 
-  scene.add(createStreet(SPOTS));
+  const streetGroup = createStreet(SPOTS);
+  scene.add(streetGroup);
   const markers = createSpotMarkers(SPOTS);
   scene.add(markers.group);
 
@@ -103,6 +110,7 @@ function start() {
   const props = createStreetProps();
   const bbq = createBbqFront(SPOTS.find((s) => s.id === 'bbq')!);
   // 노점·거리 소품·고깃집은 같은 색 재질을 공유하므로 통째로 다시 합쳐 드로우콜을 줄인다 (김 스프라이트·전선은 그대로)
+  const signs = createSigns(SPOTS, { keepClear: stalls.keepClear });
   const clutter = mergeStatic(new THREE.Group().add(stalls.group, props.group, bbq.group));
   scene.add(
     createFacades(SPOTS, {
@@ -110,22 +118,29 @@ function start() {
     }),
     clutter,
     menuBoards.mesh,
-    createSigns(SPOTS, { keepClear: stalls.keepClear }),
+    signs,
     createMurals(SPOTS.find((s) => s.kind === 'stage')!),
     createBuskingPlaza(SPOTS.find((s) => s.kind === 'stage')!),
     createStringLights(),
     pedestrians.group,
   );
 
+  // 그림자: 건물·소품·캐릭터가 던지고, 바닥·소품·캐릭터가 받는다 (간판·창문 판은 Basic/발광이라 제외)
+  markShadows(streetGroup, { castOnly: ['buildings'], receive: true });
+  markShadows(clutter, { cast: true, receive: true });
+  markShadows(pedestrians.group, { cast: true });
+
   const player = new Player([...stalls.obstacles, ...menuBoards.obstacles, ...props.obstacles, ...bbq.obstacles]);
   scene.add(player.object);
+  markShadows(player.object, { cast: true, receive: true, skip: ['blob'] });
+  const blob = player.object.getObjectByName('blob');
 
   const arrow = new GuideArrow();
   scene.add(arrow.group);
 
   const rig = new CameraRig(camera);
   // 개발 서버에서만: 브라우저 콘솔·자동 점검용 텔레포트 (프로덕션 빌드에서는 제거됨)
-  if (import.meta.env.DEV) (window as unknown as { __koin: unknown }).__koin = { player, rig };
+  if (import.meta.env.DEV) (window as unknown as { __koin: unknown }).__koin = { player, rig, renderer, lighting, scene };
   rig.update(0, player.position, true);
 
   // ---------- Input / UI ----------
@@ -328,6 +343,7 @@ function start() {
       arrow.group.visible = !onStreet;
     },
     onClose(exp) {
+      governor.rest();
       applyMix(streetMix);
       input.enabled = true;
       hud.setVisible(true);
@@ -440,6 +456,7 @@ function start() {
     const w = app.clientWidth || window.innerWidth;
     const h = app.clientHeight || window.innerHeight;
     renderer.setSize(w, h, false);
+    postfx.resize(w, h);
     camera.aspect = w / h;
     // 세로 화면에서는 시야를 넓혀 양옆 가게가 보이게
     camera.fov = w < h ? CAMERA.fov + 12 : CAMERA.fov;
@@ -464,15 +481,33 @@ function start() {
     showFatal('The 3D view was interrupted. Please reload the page.');
   });
 
+  // ---------- 성능 등급 ----------
+  // 시작 등급은 quality.ts 가 고르고, 프레임이 계속 낮으면 한 단계씩 내려간다 (그림자 → 번짐 → 해상도 순으로 가벼워짐)
+  const applyTier = () => {
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, RENDER.maxPixelRatio, quality.settings.pixelRatio));
+    lighting.apply(renderer);
+    (signs.userData.applyTier as () => void)();
+    if (blob) blob.visible = quality.settings.shadowMap === 0;
+    postfx.release();
+    resize();
+  };
+  applyTier();
+  const governor = new FrameGovernor((to: QualityTier) => {
+    applyTier();
+    if (import.meta.env.DEV) console.info('[quality] downgraded to', to);
+  });
+
   // ---------- Loop ----------
   let firstMove = true;
 
   renderer.setAnimationLoop(() => {
     if (!running) return;
-    const dt = Math.min(clock.getDelta(), 0.05);
+    const rawDt = clock.getDelta();
+    const dt = Math.min(rawDt, 0.05);
     const time = clock.elapsedTime;
 
     const exp = host.active;
+    if (!exp) governor.tick(rawDt); // 실제 프레임 시간으로 잼 (dt 는 물리용으로 잘려 있어 느린 기기를 못 알아챔)
     if (region === 'hongdae' && (!exp || exp.scene === scene)) {
       stalls.update(dt, time);
       pedestrians.update(dt, time);
@@ -505,7 +540,9 @@ function start() {
       hud.setHint(next ? `Next: ${next.label}` : 'Tour complete!');
     }
 
-    renderer.render(activeScene, camera);
+    if (region === 'hongdae') lighting.follow(player.position.x, player.position.z);
+    if (region === 'hongdae' && postfx.active) postfx.render(activeScene, camera);
+    else renderer.render(activeScene, camera);
   });
 }
 

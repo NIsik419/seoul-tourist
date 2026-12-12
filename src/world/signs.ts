@@ -1,5 +1,7 @@
 import * as THREE from 'three';
-import { BUILDING_FRONT_Z } from '../config';
+import { slotCell } from '../assets/textureSlots';
+import { BUILDING_FRONT_Z, LIGHTING } from '../config';
+import { quality } from '../render/quality';
 import type { Spot } from './spots';
 import { buildingLayout, mulberry32 } from './street';
 
@@ -42,8 +44,13 @@ export interface SignOptions {
   keepClear: { x: number; side: 1 | -1; halfWidth: number }[];
 }
 
-export function createSigns(spots: Spot[], opts: SignOptions): THREE.Mesh {
-  const tex = new THREE.CanvasTexture(drawAtlas());
+/** 아틀라스 칸 위치 (그리기·이미지 교체·헤일로가 같은 값을 씀) */
+const vCell = (i: number): [number, number, number, number] => [i * V_CELL.w, 0, V_CELL.w, V_CELL.h];
+const hCell = (i: number): [number, number, number, number] => [(i % 2) * H_CELL.w, 512 + Math.floor(i / 2) * H_CELL.h, H_CELL.w, H_CELL.h];
+
+export function createSigns(spots: Spot[], opts: SignOptions): THREE.Group {
+  const atlas = drawAtlas();
+  const tex = new THREE.CanvasTexture(atlas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
 
@@ -88,7 +95,7 @@ export function createSigns(spots: Spot[], opts: SignOptions): THREE.Mesh {
       while (y + 1.7 < b.h - 0.5) {
         c.set(ex, y, z);
         const k = Math.floor(rand() * VERTICAL.length);
-        quad(c, vRight, vUp, [k * V_CELL.w, 0, V_CELL.w, V_CELL.h]);
+        quad(c, vRight, vUp, vCell(k));
         y += 3.8;
         if (rand() < 0.45) break;
       }
@@ -101,13 +108,13 @@ export function createSigns(spots: Spot[], opts: SignOptions): THREE.Mesh {
       const x = b.x + ox;
       if (near(x, b.side, 3.6)) continue;
       const k = Math.floor(rand() * HORIZONTAL.length);
-      const cell: [number, number, number, number] = [(k % 2) * H_CELL.w, 512 + Math.floor(k / 2) * H_CELL.h, H_CELL.w, H_CELL.h];
+      const cell = hCell(k);
       c.set(x, 3.05, front - b.side * 0.03);
       quad(c, hRight, hUp, cell);
       if (b.h > 9 && rand() < 0.6) {
         const k2 = Math.floor(rand() * HORIZONTAL.length);
         c.set(x, 6.2 + rand() * 1.5, front - b.side * 0.03);
-        quad(c, hRight, hUp, [(k2 % 2) * H_CELL.w, 512 + Math.floor(k2 / 2) * H_CELL.h, H_CELL.w, H_CELL.h]);
+        quad(c, hRight, hUp, hCell(k2));
       }
     }
   }
@@ -117,9 +124,85 @@ export function createSigns(spots: Spot[], opts: SignOptions): THREE.Mesh {
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   geo.setIndex(idx);
   geo.computeBoundingSphere();
-  const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex }));
+  // color 를 1 보다 크게 곱해 네온 픽셀이 HDR(>1)이 되게 한다: 높은 등급에서는 이 부분만 bloom 으로 번진다
+  const mat = new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color().setScalar(LIGHTING.neonBoost) });
+  const mesh = new THREE.Mesh(geo, mat);
   mesh.name = 'neonSigns';
-  return mesh;
+  const group = new THREE.Group();
+  group.name = 'signs';
+  group.add(mesh);
+
+  // 후처리 없이도 번져 보이게: 간판보다 큰 판에 '아주 흐린 아틀라스'를 더하기 합성으로 깐다 (드로우콜 1, 낮은 등급·중간 등급)
+  const halo = createHalo(atlas, pos, uv, idx);
+  group.add(halo.mesh);
+  // 등급이 바뀔 때 main 이 부른다: 번짐(bloom) 기기는 HDR 밝기, 아닌 기기는 헤일로 판 + 살짝만 밝게
+  const applyTier = () => {
+    halo.mesh.visible = quality.settings.halo;
+    mat.color.setScalar(quality.settings.bloom ? LIGHTING.neonBoost : 1.15);
+  };
+  applyTier();
+  group.userData.applyTier = applyTier;
+
+  // 교체 이미지(public/textures/street/sign-v-N, sign-h-N)가 있으면 해당 칸만 덮어 그린다
+  const redraw = () => {
+    tex.needsUpdate = true;
+    halo.refresh();
+  };
+  VERTICAL.forEach((_, i) => slotCell(`street/sign-v-${i}`, atlas, vCell(i), redraw));
+  HORIZONTAL.forEach((_, i) => slotCell(`street/sign-h-${i}`, atlas, hCell(i), redraw));
+  return group;
+}
+
+const HALO_RES = 128;
+const HALO_GROW = 1.28;
+
+function createHalo(atlas: HTMLCanvasElement, pos: number[], uv: number[], idx: number[]) {
+  const small = document.createElement('canvas');
+  small.width = small.height = HALO_RES;
+  const sg = small.getContext('2d')!;
+  sg.imageSmoothingEnabled = true;
+  const tex = new THREE.CanvasTexture(small);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const refresh = () => {
+    // 1024 → 128 로 줄인 그림을 큰 판에 늘려 붙이면 선형 보간만으로 뿌연 번짐이 된다
+    sg.clearRect(0, 0, HALO_RES, HALO_RES);
+    sg.drawImage(atlas, 0, 0, HALO_RES, HALO_RES);
+    tex.needsUpdate = true;
+  };
+  refresh();
+
+  // 각 판(4꼭짓점)을 중심에서 바깥으로 키운다. uv 는 그대로 (판 가장자리 = 칸 가장자리의 어두운 바탕이라 번짐이 부드럽게 끝남)
+  const p = pos.slice();
+  for (let q = 0; q < p.length; q += 12) {
+    const cx = (p[q] + p[q + 3] + p[q + 6] + p[q + 9]) / 4;
+    const cy = (p[q + 1] + p[q + 4] + p[q + 7] + p[q + 10]) / 4;
+    const cz = (p[q + 2] + p[q + 5] + p[q + 8] + p[q + 11]) / 4;
+    for (let k = 0; k < 12; k += 3) {
+      p[q + k] = cx + (p[q + k] - cx) * HALO_GROW;
+      p[q + k + 1] = cy + (p[q + k + 1] - cy) * HALO_GROW;
+      p[q + k + 2] = cz + (p[q + k + 2] - cz) * HALO_GROW;
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(idx);
+  geo.computeBoundingSphere();
+  const mat = new THREE.MeshBasicMaterial({
+    map: tex,
+    color: new THREE.Color().setScalar(0.55),
+    blending: THREE.AdditiveBlending,
+    transparent: true,
+    depthWrite: false,
+    fog: false,
+    toneMapped: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.name = 'neonHalo';
+  mesh.renderOrder = 2;
+  return { mesh, refresh };
 }
 
 function drawAtlas(): HTMLCanvasElement {

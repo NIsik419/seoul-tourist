@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { slotTexture } from './textureSlot';
 import { canvasTex } from './oliveArt';
 import type { ShopItem } from './oliveData';
 import { SNACK_BAGS, drawNotebook, drawPouch, drawSnackBag, type PackSpec } from './productArt';
@@ -141,7 +142,12 @@ export function souvenirDividerTexture(): THREE.CanvasTexture {
 }
 
 /** 한글 스티커 낱장 */
-export function stickerSheetTexture(item: ShopItem): THREE.CanvasTexture {
+/** 교체 슬롯: public/textures/items/sticker-<id> (5:7) */
+export function stickerSheetTexture(item: ShopItem): THREE.Texture {
+  return slotTexture(`items/sticker-${item.id}`, drawStickerSheet(item));
+}
+
+function drawStickerSheet(item: ShopItem): THREE.CanvasTexture {
   return canvasTex(160, 224, (g) => {
     g.fillStyle = '#ffffff';
     g.fillRect(0, 0, 160, 224);

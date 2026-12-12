@@ -64,7 +64,7 @@ src/
     dasoShop.ts      # DASO(가상 생활용품·기념품) 내부: 과자 벽, KOREAN SOUVENIR 진열대, 셀프 계산대, 핵심 아이템 3개
     dasoArt.ts       # DASO 그림들(과자 벽·간판·스티커·키오스크 화면)
     dasoData.ts      # DASO 핵심 아이템 3개 + 셀프 계산 안내 (가상 상품, 예시 가격: 팀 확인 필요)
-    textureSlot.ts   # 진열 텍스처 교체 자리: public/textures/<매장>/<이름>.webp 가 있으면 코드 그림을 대체 (docs/texture-slots.md)
+    textureSlot.ts   # assets/textureSlots.ts 재수출. 진열 텍스처 교체 자리: public/textures/<폴더>/<이름>.webp 가 있으면 코드 그림을 대체 (docs/texture-slots.md)
     glbSlot.ts       # 핵심 아이템 GLB 교체 자리: public/models/olive-<id>.glb 가 있으면 코드 모양을 대체
     cosmetics.ts     # (옛) 선반 탭 방식 화장품 가게. OLIVE TOWN 으로 대체돼 지금은 연결 안 됨
     cosmeticsData.ts # 상품 데이터(한글 라벨/영어 설명) + 데모 문구(팀 확인 필요)
@@ -101,6 +101,12 @@ src/
     gbgPoint.ts      # 지점 체험(Experience): 탭 + 정보/스캔/물어볼 말/한복 퀴즈 카드
     gbgCopy.ts       # 경복궁 화면 문구 한곳에 (KOIN 기능 문구는 팀 확인 필요)
     gbg.facts.json   # 운영 시간·입장료·한복 규칙 등 사실 데이터 (출처·확인일 포함, 방문 전 재확인)
+  render/            # 렌더 품질 (장면 로직과 분리)
+    quality.ts       # 성능 등급(low/mid/high) 판정 + FrameGovernor(프레임 낮으면 한 단계씩 내림). ?quality=low|mid|high 로 강제
+    lighting.ts      # 거리 조명: 반구광 + 해(그림자, 플레이어 따라다니는 작은 영역) + 보조광. 그림자 표시 도우미
+    postfx.ts        # 번짐(bloom) 후처리. 높은 등급만 동적 import (낮은 등급은 청크 다운로드도 없음)
+  assets/
+    textureSlots.ts  # 교체 이미지 로더: textures/manifest.json 으로 있는 파일만 요청, 큰 이미지는 등급별 상한으로 축소, 아틀라스 칸 교체
   links.ts           # KOIN 앱 주소(기기별), 이 페이지 주소
   ui/
     placesMenu.ts    # 장소 메뉴(첫 화면 + HUD 📍 버튼): 홍대 거리·매장·경복궁·지하철로 바로 이동. 순서 흐름은 그대로
@@ -146,9 +152,11 @@ public/
 - 단위는 미터, 초.
 
 ## 모바일 성능 가이드
+- 성능 등급(`render/quality.ts`): high=데스크톱(그림자 2048 + bloom), mid=좋은 폰(그림자 1024 + 간판 헤일로 판), low=그 외·인앱·저사양(원판 그림자 + 헤일로). 프레임이 낮으면 자동 강등. 새 효과는 반드시 등급 스위치(`config.ts` QUALITY)에 매단다.
+- 톤 매핑은 Neutral (색 보존). 거리 씬의 그림자는 해 하나, 건물이 던지고 바닥·소품·캐릭터가 받는다.
 - 픽셀 비율 최대 2, DPR 2 이상이면 안티앨리어싱 끔 (`config.ts` RENDER).
-- 실시간 그림자 쓰지 않음. 캐릭터 밑 원판(blob)으로 대신.
-- 재질은 `MeshLambertMaterial` / `MeshBasicMaterial`. `MeshStandardMaterial`·후처리는 측정 후에만.
+- 실시간 그림자는 mid 이상에서만(작은 영역, 해 하나). low 는 캐릭터 밑 원판(blob).
+- 재질은 `MeshLambertMaterial` / `MeshBasicMaterial`. `MeshStandardMaterial` 은 측정 후에만. 후처리(bloom)는 high 등급 한정.
 - 반복 도형은 `InstancedMesh` 나 지오메트리·재질 공유.
 - 안개(fog)로 먼 곳을 가리고 카메라 far 를 짧게.
 - 매 프레임 DOM 을 건드리지 않음 (HUD 는 값이 바뀔 때만 갱신).

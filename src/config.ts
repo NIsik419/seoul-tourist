@@ -118,3 +118,42 @@ export const PHOTO = {
 
 /** 거리(짧아진 80m) 안쪽에 있는 x 인가? 옛 좌표로 박아 둔 소품을 걸러낼 때 */
 export const inStreet = (x: number): boolean => Math.abs(x) <= STREET.length / 2 - 2;
+
+export type QualityTier = 'low' | 'mid' | 'high';
+
+/**
+ * 성능 등급별 렌더 옵션 (src/render/quality.ts 가 등급을 고름).
+ * - shadowMap: 실시간 그림자 해상도 (0 = 끄고 캐릭터 밑 원판만)
+ * - bloom: 후처리 번짐 (높은 등급만). 낮은 등급은 간판 뒤에 깔리는 헤일로 판으로 대신함
+ * - maxTexture: 외부 이미지 텍스처 한 변 상한 (모바일 메모리)
+ */
+export const QUALITY = {
+  /** 1.5초 평균 FPS 가 이 아래로 두 번 연속 나오면 한 단계 내림 */
+  minFps: 40,
+  low: { shadowMap: 0, bloom: false, halo: true, pixelRatio: 1.5, maxTexture: 1024, fill: false },
+  mid: { shadowMap: 1024, bloom: false, halo: true, pixelRatio: 2, maxTexture: 1536, fill: true },
+  high: { shadowMap: 2048, bloom: true, halo: false, pixelRatio: 2, maxTexture: 2048, fill: true },
+} as const;
+
+/** 조명·톤 (거리 씬). 색은 해 질 녘이 아니라 맑은 오후 기준 */
+export const LIGHTING = {
+  /** 톤 매핑 노출. 색 보존형(Neutral)이라 1 에서 기존 색감과 거의 같고 밝은 곳만 눌러 줌 */
+  exposure: 1.0,
+  hemiSky: 0xeaf4ff,
+  hemiGround: 0xb9a88f,
+  hemiIntensity: 1.5,
+  sun: 0xfff1d6,
+  sunIntensity: 1.9,
+  sunPos: [-20, 20, 8] as [number, number, number],
+  /** 해 반대쪽에서 그늘을 살짝 채우는 차가운 빛 (낮은 등급은 끔) */
+  fill: 0xbfd6ff,
+  fillIntensity: 0.35,
+  /** 그림자 카메라가 플레이어 주변 이 반경(m)만 덮는다 */
+  shadowRadius: 16,
+  shadowDarkness: 0.85,
+  /** 번짐: 네온 재질에 곱하는 밝기(1 초과분만 번짐) / 강도 / 반경 / 임계 */
+  neonBoost: 2.4,
+  bloomStrength: 0.5,
+  bloomRadius: 0.55,
+  bloomThreshold: 1.0,
+} as const;

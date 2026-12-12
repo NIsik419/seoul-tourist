@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { slotExists, slotTexture } from '../assets/textureSlots';
 import { BUILDING_FRONT_Z } from '../config';
 import type { Spot } from './spots';
 import { buildingLayout, mulberry32 } from './street';
@@ -52,11 +53,17 @@ export function createFacades(spots: Spot[], opts: FacadeOptions): THREE.Group {
     if (quads.empty) continue;
     const { map, glow } = style.draw();
     const mat = new THREE.MeshLambertMaterial({ map, emissiveMap: glow, emissive: 0xffffff });
+    slotTexture(`street/wall-${style.name}`, map);
+    slotTexture(`street/wall-${style.name}-glow`, glow);
+    // 교체한 벽에는 코드로 그린 '켜진 창문' 위치가 안 맞으므로, 전용 -glow 이미지가 없으면 창문 발광을 끈다
+    void Promise.all([slotExists(`street/wall-${style.name}`), slotExists(`street/wall-${style.name}-glow`)]).then(([wall, hasGlow]) => {
+      if (wall && !hasGlow) mat.emissive.setHex(0x000000);
+    });
     group.add(new THREE.Mesh(quads.build(), mat));
   }
   for (const { style, quads } of stores) {
     if (quads.empty) continue;
-    group.add(new THREE.Mesh(quads.build(), new THREE.MeshBasicMaterial({ map: style.draw() })));
+    group.add(new THREE.Mesh(quads.build(), new THREE.MeshBasicMaterial({ map: slotTexture(`street/store-${style.name}`, style.draw()) })));
   }
   // 건물 상자보다 먼저 그려서 가려지는 벽면 픽셀 계산을 건너뛴다 (모바일 fill-rate 절약)
   for (const m of group.children) m.renderOrder = -1;
@@ -124,12 +131,15 @@ function repeatTex(c: HTMLCanvasElement): THREE.CanvasTexture {
 }
 
 interface UpperStyle {
+  /** 교체 이미지 슬롯: public/textures/street/wall-<name>.webp (+ 선택: wall-<name>-glow) */
+  name: string;
   draw(): { map: THREE.CanvasTexture; glow: THREE.CanvasTexture };
 }
 
 /** 위층 한 칸(512×256 = 6m × 3m): 창문 2개, 하나는 켜짐 */
-function upperStyle(wall: string, detail: (g: CanvasRenderingContext2D) => void, winW: number, winH: number, lit: [boolean, boolean]): UpperStyle {
+function upperStyle(name: string, wall: string, detail: (g: CanvasRenderingContext2D) => void, winW: number, winH: number, lit: [boolean, boolean]): UpperStyle {
   return {
+    name,
     draw() {
       const [c, g] = canvas(512, 256);
       const [gc, gg] = canvas(512, 256);
@@ -181,6 +191,7 @@ function upperStyle(wall: string, detail: (g: CanvasRenderingContext2D) => void,
 const UPPER_STYLES: UpperStyle[] = [
   // 붉은 벽돌
   upperStyle(
+    'brick',
     '#8c5a4a',
     (g) => {
       g.fillStyle = 'rgba(40,20,15,0.35)';
@@ -195,6 +206,7 @@ const UPPER_STYLES: UpperStyle[] = [
   ),
   // 회색 석재 타일 + 넓은 창
   upperStyle(
+    'concrete',
     '#9a9ca3',
     (g) => {
       g.fillStyle = 'rgba(0,0,0,0.12)';
@@ -207,6 +219,7 @@ const UPPER_STYLES: UpperStyle[] = [
   ),
   // 베이지 콘크리트 + 실외기
   upperStyle(
+    'beige',
     '#cbbba3',
     (g) => {
       g.fillStyle = '#dfe2e6';
@@ -224,6 +237,7 @@ const UPPER_STYLES: UpperStyle[] = [
   ),
   // 흰 타일 + 발코니 난간
   upperStyle(
+    'plaster',
     '#d9d6cf',
     (g) => {
       g.fillStyle = 'rgba(0,0,0,0.08)';
@@ -242,12 +256,15 @@ const UPPER_STYLES: UpperStyle[] = [
 ];
 
 interface StoreStyle {
+  /** 교체 이미지 슬롯: public/textures/street/store-<name>.webp */
+  name: string;
   draw(): THREE.CanvasTexture;
 }
 
 /** 1층 가게 앞 한 칸(512×256): 유리 너머 따뜻한 실내 + 실루엣 */
-function storeStyle(frame: string, interiorTop: string, interiorBottom: string, inside: (g: CanvasRenderingContext2D) => void): StoreStyle {
+function storeStyle(name: string, frame: string, interiorTop: string, interiorBottom: string, inside: (g: CanvasRenderingContext2D) => void): StoreStyle {
   return {
+    name,
     draw() {
       const [c, g] = canvas(512, 256);
       g.fillStyle = frame;
@@ -292,7 +309,7 @@ function people(g: CanvasRenderingContext2D, color: string, xs: number[]): void 
 
 const STORE_STYLES: StoreStyle[] = [
   // 식당: 나무 틀, 주황 불빛, 테이블에 앉은 사람
-  storeStyle('#5a3b28', '#ffd08a', '#e38b4a', (g) => {
+  storeStyle('cafe', '#5a3b28', '#ffd08a', '#e38b4a', (g) => {
     g.fillStyle = 'rgba(70,35,20,0.55)';
     for (const x of [90, 260, 420]) g.fillRect(x - 40, 196, 80, 10);
     people(g, 'rgba(110,55,25,0.32)', [60, 125, 230, 300, 400]);
@@ -311,7 +328,7 @@ const STORE_STYLES: StoreStyle[] = [
     g.fillRect(196, 158, 34, 8);
   }),
   // 카페: 흰 틀, 크림색 불빛, 화분·진열대
-  storeStyle('#e9e5dc', '#fff1d0', '#e9c48e', (g) => {
+  storeStyle('cream', '#e9e5dc', '#fff1d0', '#e9c48e', (g) => {
     g.fillStyle = 'rgba(110,80,50,0.45)';
     g.fillRect(200, 170, 260, 74);
     g.fillStyle = 'rgba(60,120,70,0.75)';
@@ -329,7 +346,7 @@ const STORE_STYLES: StoreStyle[] = [
     }
   }),
   // 옷가게: 검은 틀, 흰 불빛, 행거와 옷
-  storeStyle('#22232a', '#f4f6ff', '#cdd3e6', (g) => {
+  storeStyle('cool', '#22232a', '#f4f6ff', '#cdd3e6', (g) => {
     g.fillStyle = '#555a66';
     g.fillRect(40, 92, 430, 4);
     const cols = ['#ff6b6b', '#4d96ff', '#ffd166', '#2b2d42', '#c77dff', '#6bcb77'];
@@ -340,7 +357,7 @@ const STORE_STYLES: StoreStyle[] = [
     people(g, 'rgba(60,60,80,0.25)', [380]);
   }),
   // 셔터 내린 가게 (어둡게)
-  storeStyle('#3a3c44', '#7b7f8a', '#5d616b', (g) => {
+  storeStyle('shutter', '#3a3c44', '#7b7f8a', '#5d616b', (g) => {
     g.fillStyle = 'rgba(0,0,0,0.25)';
     for (let y = 40; y < 244; y += 9) g.fillRect(16, y, 480, 3);
     // 낙서 느낌의 색 얼룩 (글자 아님)

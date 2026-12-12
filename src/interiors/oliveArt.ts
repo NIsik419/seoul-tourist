@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { slotTexture } from './textureSlot';
 import type { ShopItem } from './oliveData';
 import { MASK_PACKS, drawIcon, drawBottle, drawMaskPack, drawSnackBag, shade, type IconKind } from './productArt';
 
@@ -209,7 +210,12 @@ const ITEM_ICON: Record<string, IconKind> = { serum: 'leaf', toner: 'drop', mask
 const hex = (n: number) => '#' + n.toString(16).padStart(6, '0');
 
 /** 한글만 적힌 상품 라벨 (원통·상자에 감김). 색 띠, 일러스트 배지, 이름, 용량, 광택 */
-export function itemLabelTexture(item: ShopItem): THREE.CanvasTexture {
+/** 교체 슬롯: public/textures/items/label-<id> (serum·toner·mask·pouch·stickers: 4:3, chips: 2:3) */
+export function itemLabelTexture(item: ShopItem): THREE.Texture {
+  return slotTexture(`items/label-${item.id}`, drawItemLabel(item));
+}
+
+function drawItemLabel(item: ShopItem): THREE.CanvasTexture {
   const color = hex(item.color);
   const icon = ITEM_ICON[item.id] ?? 'star';
   if (item.id === 'chips') {
@@ -258,7 +264,12 @@ export function itemLabelTexture(item: ShopItem): THREE.CanvasTexture {
 }
 
 /** 마스크팩 포장 (낱개) */
-export function maskPacketTexture(item: ShopItem): THREE.CanvasTexture {
+/** 교체 슬롯: public/textures/items/packet-<id> (5:7) */
+export function maskPacketTexture(item: ShopItem): THREE.Texture {
+  return slotTexture(`items/packet-${item.id}`, drawMaskPacket(item));
+}
+
+function drawMaskPacket(item: ShopItem): THREE.CanvasTexture {
   return canvasTex(240, 336, (g) => {
     g.fillStyle = item.paper;
     g.fillRect(0, 0, 240, 336);

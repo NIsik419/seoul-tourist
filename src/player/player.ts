@@ -39,6 +39,7 @@ export class Player {
       new THREE.CircleGeometry(0.45, 20).rotateX(-Math.PI / 2),
       new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false }),
     );
+    blob.name = 'blob';
     blob.position.y = 0.015;
 
     this.object.add(this.body, blob);
