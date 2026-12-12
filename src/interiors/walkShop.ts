@@ -214,15 +214,22 @@ export abstract class WalkShop implements Experience {
       return;
     }
     const z = this.zoom * this.zoomScale;
-    cam.getWorldDirection(this.tmpLook);
-    this.tmpLook.multiplyScalar(6).add(cam.position); // 평소 바라보던 점
-    this.tmpLook.lerp(this.zoomAnchor, z);
-    // 세로 화면은 카드가 아래를 덮으므로 물건이 위쪽에 보이게
-    this.tmpLook.y -= (cam.aspect < 1 ? 0.8 : 0.1) * z;
-    cam.position.lerp(this.zoomAnchor, 0.4 * z);
+    // 물건 쪽으로 직접 다가가 물건을 화면 가운데에 크게 (rig 가 잡은 방향은 그대로 유지)
+    const anchor = this.zoomAnchor;
+    const dir = this.tmpLook.copy(cam.position).sub(anchor);
+    const dist = Math.max(dir.length(), 0.01);
+    dir.divideScalar(dist);
+    const stand = Math.min(dist, 2.4); // 물건에서 이 거리까지 다가감
+    const d = dist + (stand - dist) * z;
+    const px = anchor.x + dir.x * d;
+    const py = anchor.y + dir.y * d;
+    const pz = anchor.z + dir.z * d;
+    // 카드가 덮는 쪽을 피해 물건이 위(세로) 또는 왼쪽(가로)에 보이게 시선을 살짝 내림
+    const lookY = anchor.y - (cam.aspect < 1 ? 0.28 : 0.04) * d * z;
+    cam.position.set(px, py, pz);
     this.zoomed = true;
-    cam.lookAt(this.tmpLook);
-    cam.fov = this.baseFov * (1 - 0.38 * z);
+    cam.lookAt(anchor.x, lookY, anchor.z);
+    cam.fov = this.baseFov * (1 - 0.3 * z);
     cam.updateProjectionMatrix();
     // 뷰파인더가 확대된 물건을 따라가게
     if (this.scanning && this.card) {

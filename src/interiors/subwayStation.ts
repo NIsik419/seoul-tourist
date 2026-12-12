@@ -146,7 +146,7 @@ export class SubwayStation extends WalkShop {
     scene.add(hit);
     this.interactables.push({
       id: 'map',
-      zoom: 0.2,
+      zoom: 0.5,
       verb: 'Scan Route Map',
       detail: '(Korean)',
       at: new THREE.Vector3(8.5, 0, 4.4),
@@ -185,12 +185,12 @@ export class SubwayStation extends WalkShop {
     scene.add(hit);
     this.interactables.push({
       id: 'machine',
-      zoom: 0.55,
+      zoom: 0.9,
       verb: 'Scan Ticket Machine',
       detail: '(Korean screen)',
       at: new THREE.Vector3(7.4, 0, -3.2),
       radius: 2.4,
-      anchor: new THREE.Vector3(8.64, 1.4, -3.2),
+      anchor: new THREE.Vector3(8.645, 1.4, -2.5),
       glow,
       tap: [hit],
     });
