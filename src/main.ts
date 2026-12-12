@@ -13,7 +13,7 @@ import type { Experience } from './interiors/experience';
 import { ExperienceHost } from './interiors/host';
 import { PhotoBooth } from './interiors/photoBooth';
 import { KbbqRestaurant } from './interiors/restaurant';
-import { VarietyStore } from './interiors/variety';
+import { DasoShop } from './interiors/dasoShop';
 import { CameraRig } from './player/cameraRig';
 import { Player } from './player/player';
 import { Tour } from './tour/tour';
@@ -166,7 +166,14 @@ function start() {
         },
         inventory: () => tour.inventory,
       }),
-    variety: () => new VarietyStore(renderer.domElement, spotById('variety')),
+    variety: () =>
+      new DasoShop(renderer.domElement, spotById('variety'), {
+        onCollect: (item) => {
+          tour.inventory.push(item);
+          hud.setHotbar(tour.inventory);
+        },
+        inventory: () => tour.inventory,
+      }),
     bbq: () => new KbbqRestaurant(renderer.domElement, spotById('bbq')),
     photo: () =>
       new PhotoBooth(renderer, spotById('photo'), (url) => {

@@ -291,7 +291,7 @@ export function standeeTexture(): THREE.CanvasTexture {
 }
 
 /** 유리 너머 낮 거리 풍경: 하늘, 파스텔 건물, 빨간 DASO 간판 건물, 행인, 전구 줄 */
-export function streetBackdropTexture(): THREE.CanvasTexture {
+export function streetBackdropTexture(shop: 'olive' | 'daso' = 'olive'): THREE.CanvasTexture {
   const W = 1536;
   const H = 512;
   return canvasTex(W, H, (g) => {
@@ -312,16 +312,17 @@ export function streetBackdropTexture(): THREE.CanvasTexture {
         for (let wx = x + 16; wx < x + w - 30; wx += 44) g.fillRect(wx, wy, 26, 30);
       x += w + 6;
     }
-    // 마주 보는 빨간 가게 (가상 DASO)
+    // 마주 보는 가게 (OLIVE TOWN 안에서는 빨간 DASO, DASO 안에서는 초록 OLIVE TOWN)
+    const across = shop === 'olive' ? { band: '#e53935', name: 'DASO' } : { band: '#4caf50', name: 'OLIVE TOWN' };
     g.fillStyle = '#ffffff';
     g.fillRect(560, H - 250, 420, 150);
-    g.fillStyle = '#e53935';
+    g.fillStyle = across.band;
     g.fillRect(560, H - 250, 420, 66);
     g.fillStyle = '#ffffff';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.font = `800 56px ${EN}`;
-    g.fillText('DASO', 770, H - 217);
+    g.fillText(across.name, 770, H - 217, 380);
     g.fillStyle = '#cfe8f7';
     g.fillRect(580, H - 180, 380, 70);
     // 인도

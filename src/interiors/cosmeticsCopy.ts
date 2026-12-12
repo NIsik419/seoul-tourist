@@ -24,6 +24,10 @@ export const APP_CTA = {
     line: 'KOIN reads the answer out loud for you, so you can keep talking.',
     button: 'Get KOIN',
   },
+  kiosk: {
+    line: 'Point KOIN at a kiosk screen to read every Korean button in English.',
+    button: 'Get KOIN',
+  },
   comingSoon: 'The download link is coming soon!',
 } as const;
 

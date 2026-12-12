@@ -21,7 +21,7 @@ const won = (n: number) => '₩' + n.toLocaleString('en-US');
 const num = (n: number) => n.toLocaleString('en-US');
 
 /** KOIN 앱 설치 유도 박스. 링크가 아직 없으면 "곧 공개" 문구로 바뀐다 */
-export function createCta(kind: 'product' | 'receipt' | 'ask'): HTMLElement {
+export function createCta(kind: 'product' | 'receipt' | 'ask' | 'kiosk'): HTMLElement {
   const box = el('div', 'cg-cta');
   const line = text('div', 'cg-cta-line', APP_CTA[kind].line);
   const btn = button('cg-cta-btn', APP_CTA[kind].button, () => {

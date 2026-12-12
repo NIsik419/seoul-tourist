@@ -16,6 +16,8 @@ export interface ShopItem {
   price: number;
   what: string;
   ingredients: string[];
+  /** 성분 칸 제목 (기본 'Key ingredients', 기념품은 'Made of' 등) */
+  listTitle?: string;
   how: string;
   tip: string;
   /** 선반 위 상품 포장 색 */

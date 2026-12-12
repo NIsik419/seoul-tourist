@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { createArm, createFigure, type FigureVariant } from '../player/outfit';
 import type { HotbarItem } from '../ui/hotbar';
 import type { MapSpec } from '../ui/shopHud';
 import { mergeStatic } from '../world/mergeStatic';
@@ -8,7 +7,6 @@ import type { Spot } from '../world/spots';
 import { swapInGlb } from './glbSlot';
 import {
   brandSignTexture,
-  floorTexture,
   hangSignTexture,
   itemLabelTexture,
   maskHeaderTexture,
@@ -19,6 +17,7 @@ import {
   streetBackdropTexture,
 } from './oliveArt';
 import { OLIVE_ITEMS, TAX_REFUND, won, type ShopItem } from './oliveData';
+import { SHOP, addNpc, basic, basketStacks, buildShell, buildVanity, facing, hangSign, lambert, tickNpcs, type Npc } from './shopKit';
 import { WalkShop, type Interactable } from './walkShop';
 
 /**
@@ -26,25 +25,15 @@ import { WalkShop, type Interactable } from './walkShop';
  * 좌표: 입구(카메라 쪽)가 x=0, 안쪽이 +x. 왼쪽(-z)은 통유리 창, 오른쪽(+z)은 마스크팩 벽, 안쪽 끝(x=16)은 계산대.
  * 모든 상호·그림은 가상. 핵심 아이템은 따로 그룹으로 분리돼 있어 GLB(public/models/olive-*.glb)로 바꿔 끼울 수 있다.
  */
-const X1 = 16;
-const WALL_Z = 6;
-const WALL_H = 4.6;
+const { x1: X1, wallZ: WALL_Z } = SHOP;
 const GREEN = 0x6dc24b;
 
-const lambert = (color: number) => new THREE.MeshLambertMaterial({ color });
-const basic = (map: THREE.Texture, extra: THREE.MeshBasicMaterialParameters = {}) => new THREE.MeshBasicMaterial({ map, ...extra });
 
 export interface OliveHooks {
   /** 아이템을 처음 담았을 때 (거리 HUD 핫바와 이어 붙이려고) */
   onCollect(item: HotbarItem): void;
   /** 지금까지 담은 것 (들어올 때 핫바 표시) */
   inventory(): HotbarItem[];
-}
-
-interface Npc {
-  obj: THREE.Group;
-  phase: number;
-  baseY: number;
 }
 
 export class OliveTown extends WalkShop {
@@ -139,74 +128,13 @@ export class OliveTown extends WalkShop {
   }
 
   protected tick(_dt: number, time: number): void {
-    for (const n of this.npcs) {
-      n.obj.position.y = n.baseY + Math.abs(Math.sin(time * 1.6 + n.phase)) * 0.012;
-      n.obj.rotation.z = Math.sin(time * 1.1 + n.phase) * 0.015;
-    }
+    tickNpcs(this.npcs, time);
   }
 
   // ---------- 방 ----------
 
   private buildRoom(scene: THREE.Scene): void {
-    scene.background = new THREE.Color(0xcfe6f5);
-    scene.add(new THREE.HemisphereLight(0xffffff, 0xd9d4c8, 2.4));
-    const sun = new THREE.DirectionalLight(0xfff4e0, 1.0);
-    sun.position.set(-4, 9, -6);
-    scene.add(sun);
-
-    const solid = new THREE.Group();
-    const add = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number, ry = 0) => {
-      const m = new THREE.Mesh(geo, mat);
-      m.position.set(x, y, z);
-      m.rotation.y = ry;
-      solid.add(m);
-      return m;
-    };
-
-    // 바닥 (밝은 베이지 타일) + 노란 안내선
-    const tiles = floorTexture();
-    tiles.repeat.set(15, 6);
-    scene.add(new THREE.Mesh(new THREE.PlaneGeometry(30, 12).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ map: tiles })));
-    const yellow = lambert(0xf2c12e);
-    const line = (x: number, z: number, w: number, d: number) => add(new THREE.BoxGeometry(w, 0.012, d), yellow, x, 0.012, z);
-    line(8.5, -2.6, 9, 0.12);
-    line(8.5, 2.6, 9, 0.12);
-    line(12.8, 0, 0.12, 5.3);
-    line(3.9, 0, 0.12, 5.3);
-
-    // 오른쪽 벽 (마스크팩 쪽) / 뒷벽 (계산대 쪽)
-    const wallMat = lambert(0xf6f3ec);
-    add(new THREE.BoxGeometry(22, WALL_H, 0.3), wallMat, 5, WALL_H / 2, WALL_Z + 0.15);
-    add(new THREE.BoxGeometry(0.3, WALL_H, 12), wallMat, X1 + 0.15, WALL_H / 2, 0);
-    // 초록 처마띠: 뒷벽 위, 창문 위
-    const green = lambert(GREEN);
-    add(new THREE.BoxGeometry(0.34, 1.0, 12), green, X1 + 0.12, WALL_H - 0.5, 0);
-    add(new THREE.BoxGeometry(22, 1.0, 0.34), green, 5, WALL_H - 0.5, -WALL_Z);
-    // 왼쪽 통유리 벽: 아래 턱 + 창틀 + 반투명 유리
-    const frame = lambert(0x3a3f47);
-    add(new THREE.BoxGeometry(22, 0.5, 0.3), lambert(0xffffff), 5, 0.25, -WALL_Z);
-    add(new THREE.BoxGeometry(22, 0.1, 0.16), frame, 5, 3.55, -WALL_Z);
-    for (let x = -4; x <= 14; x += 3) add(new THREE.BoxGeometry(0.06, 3.1, 0.1), frame, x, 2.0, -WALL_Z);
-    const glass = new THREE.Mesh(
-      new THREE.PlaneGeometry(22, 3.0),
-      new THREE.MeshBasicMaterial({ color: 0xd9efff, transparent: true, opacity: 0.12, depthWrite: false }),
-    );
-    glass.position.set(5, 2.05, -WALL_Z);
-    scene.add(glass);
-    // 창밖: 거리 그림 + 인도
-    const outside = new THREE.Mesh(new THREE.PlaneGeometry(30, 10), basic(streetBackdropTexture()));
-    outside.position.set(5, 4.2, -13);
-    scene.add(outside);
-    const walk = new THREE.Mesh(new THREE.PlaneGeometry(30, 8).rotateX(-Math.PI / 2), lambert(0xc9c4bd));
-    walk.position.set(5, -0.01, -10);
-    scene.add(walk);
-
-    // 뒷벽 간판 + 계산대 위 안내
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 0.86), basic(brandSignTexture()));
-    sign.position.set(X1 - 0.02, 3.35, 2.4);
-    sign.rotation.y = -Math.PI / 2;
-    scene.add(sign);
-    scene.add(solid);
+    buildShell(scene, { accent: GREEN, backdrop: streetBackdropTexture('olive'), sign: brandSignTexture() });
   }
 
   private buildMaskWall(scene: THREE.Scene): void {
@@ -290,49 +218,7 @@ export class OliveTown extends WalkShop {
   }
 
   private buildVanity(scene: THREE.Scene, obstacles: Obstacle[]): void {
-    const g = new THREE.Group();
-    const white = lambert(0xf4f4f2);
-    const counter = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.9, 3.0), white);
-    counter.position.set(6.5, 0.45, -4.3);
-    g.add(counter);
-    const top = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.05, 3.05), lambert(0xd9dcd6));
-    top.position.set(6.5, 0.92, -4.3);
-    g.add(top);
-    const bulb = new THREE.SphereGeometry(0.035, 6, 4);
-    const bulbMat = new THREE.MeshBasicMaterial({ color: 0xfffbe6 });
-    const frameMat = lambert(0xffffff);
-    for (const z of [-4.95, -3.65]) {
-      // 조명 거울 (-x 를 봄)
-      const fr = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.25, 0.95), frameMat);
-      fr.position.set(6.2, 1.6, z);
-      g.add(fr);
-      const mir = new THREE.Mesh(new THREE.PlaneGeometry(0.78, 1.05), new THREE.MeshBasicMaterial({ color: 0xcfe0ea }));
-      mir.position.set(6.155, 1.6, z);
-      mir.rotation.y = -Math.PI / 2;
-      scene.add(mir);
-      for (let i = 0; i < 18; i++) {
-        const t = i / 18;
-        const perim = t * 4;
-        const side = Math.floor(perim);
-        const u = perim - side;
-        const dz = side === 0 ? -0.46 + u * 0.92 : side === 1 ? 0.46 : side === 2 ? 0.46 - u * 0.92 : -0.46;
-        const dy = side === 0 ? -0.6 : side === 1 ? -0.6 + u * 1.2 : side === 2 ? 0.6 : 0.6 - u * 1.2;
-        const b = new THREE.Mesh(bulb, bulbMat);
-        b.position.set(6.14, 1.6 + dy, z + dz);
-        g.add(b);
-      }
-      // 화장대 위 팔레트·립스틱
-      const pal = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.03, 0.4), lambert(0x2a2a2f));
-      pal.position.set(6.6, 0.96, z - 0.1);
-      g.add(pal);
-      for (let i = 0; i < 3; i++) {
-        const lip = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.11, 6), lambert([0xe84a6f, 0xff7b6b, 0xc2185b][i]));
-        lip.position.set(6.8, 1.0, z + 0.2 + i * 0.07);
-        g.add(lip);
-      }
-    }
-    scene.add(mergeStatic(g));
-    for (const z of [-5.4, -4.4, -3.4]) obstacles.push({ x: 6.5, z, r: 0.62 });
+    buildVanity(scene, obstacles);
   }
 
   private buildCheckout(scene: THREE.Scene, obstacles: Obstacle[]): void {
@@ -366,28 +252,11 @@ export class OliveTown extends WalkShop {
     scene.add(mergeStatic(g));
     for (const z of [0.6, 1.8, 3.0, 4.2]) obstacles.push({ x: 14.1, z, r: 0.75 });
     // 걸이 간판
-    this.hang(scene, 'TAX REFUND', '사후면세', 13.4, 0.6);
-    this.hang(scene, 'SKINCARE', undefined, 6.0, 0.0);
-    this.hang(scene, 'MAKEUP / LIP', undefined, 7.6, -4.3);
-    this.hang(scene, 'SUN CARE', undefined, 10.6, -3.4);
-    this.hang(scene, 'GLOBAL BEST', undefined, 11.6, 3.4);
-  }
-
-  private hang(scene: THREE.Scene, title: string, sub: string | undefined, x: number, z: number): void {
-    const g = new THREE.Group();
-    const tex = hangSignTexture(title, sub);
-    const plane = new THREE.PlaneGeometry(1.7, 0.53);
-    const m = new THREE.Mesh(plane, basic(tex, { side: THREE.DoubleSide }));
-    m.rotation.y = -Math.PI / 2;
-    g.add(m);
-    for (const dz of [-0.7, 0.7]) {
-      const rod = new THREE.Mesh(new THREE.BoxGeometry(0.02, 1.1, 0.02), lambert(0x555a60));
-      rod.position.set(0, 0.8, dz);
-      g.add(rod);
-    }
-    g.position.set(x, 3.6, z);
-    g.scale.setScalar(0.85);
-    scene.add(g);
+    hangSign(scene, 'TAX REFUND', '사후면세', 13.4, 0.6);
+    hangSign(scene, 'SKINCARE', undefined, 6.0, 0.0);
+    hangSign(scene, 'MAKEUP / LIP', undefined, 7.6, -4.3);
+    hangSign(scene, 'SUN CARE', undefined, 10.6, -3.4);
+    hangSign(scene, 'GLOBAL BEST', undefined, 11.6, 3.4);
   }
 
   private buildProps(scene: THREE.Scene, obstacles: Obstacle[]): void {
@@ -404,24 +273,7 @@ export class OliveTown extends WalkShop {
     stand.rotation.y = -Math.PI / 2 + 0.4;
     scene.add(stand);
     obstacles.push({ x: 2.8, z: -3.4, r: 0.5 });
-    // 초록 장바구니 더미 + 바구니 걸이
-    const g = new THREE.Group();
-    const bask = lambert(0x3da35d);
-    const rim = lambert(0x2a7a44);
-    const stack = (x: number, z: number) => {
-      for (let i = 0; i < 6; i++) {
-        const b = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.18, 0.36), bask);
-        b.position.set(x, 0.12 + i * 0.1, z);
-        g.add(b);
-        const r = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.03, 0.4), rim);
-        r.position.set(x, 0.2 + i * 0.1, z);
-        g.add(r);
-      }
-    };
-    stack(1.5, 4.2);
-    stack(1.5, 3.6);
-    stack(12.6, -3.8);
-    scene.add(mergeStatic(g));
+    basketStacks(scene, [[1.5, 4.2], [1.5, 3.6], [12.6, -3.8]], 0x3da35d, 0x2a7a44);
     obstacles.push({ x: 1.5, z: 3.9, r: 0.6 }, { x: 12.6, z: -3.8, r: 0.5 });
   }
 
@@ -522,50 +374,20 @@ export class OliveTown extends WalkShop {
   // ---------- NPC ----------
 
   private buildNpcs(scene: THREE.Scene, obstacles: Obstacle[]): void {
-    const face = (dx: number, dz: number) => Math.atan2(dx, dz);
+    const n = this.npcs;
     // 화장대에서 테스트하는 손님
-    this.npc(scene, 'sara', 7.7, -4.9, face(-1, 0));
-    this.npc(scene, 'minho', 7.7, -3.7, face(-1, 0.2));
+    addNpc(scene, n, 'sara', 7.7, -4.9, facing(-1, 0));
+    addNpc(scene, n, 'minho', 7.7, -3.7, facing(-1, 0.2));
     // 마스크팩 벽을 보는 손님
-    this.npc(scene, 'sara', 6.3, 4.6, face(0, 1));
+    addNpc(scene, n, 'sara', 6.3, 4.6, facing(0, 1));
     // 계산 줄 (초록 바구니)
-    this.npc(scene, 'minho', 12.6, 1.7, face(1, 0), { basket: true });
-    this.npc(scene, 'sara', 12.6, 2.7, face(1, 0), { basket: true });
-    this.npc(scene, 'minho', 12.6, 3.7, face(1, 0), { basket: true });
+    addNpc(scene, n, 'minho', 12.6, 1.7, facing(1, 0), { basket: 0x3da35d });
+    addNpc(scene, n, 'sara', 12.6, 2.7, facing(1, 0), { basket: 0x3da35d });
+    addNpc(scene, n, 'minho', 12.6, 3.7, facing(1, 0), { basket: 0x3da35d });
     // 직원 (검정 앞치마)
-    this.npc(scene, 'sara', 14.9, 1.1, face(-1, 0), { apron: true });
-    this.npc(scene, 'sara', 14.9, 3.5, face(-1, 0), { apron: true });
+    addNpc(scene, n, 'sara', 14.9, 1.1, facing(-1, 0), { apron: true });
+    addNpc(scene, n, 'sara', 14.9, 3.5, facing(-1, 0), { apron: true });
     for (const z of [1.7, 2.7, 3.7]) obstacles.push({ x: 12.6, z, r: 0.4 });
-  }
-
-  private npc(scene: THREE.Scene, variant: FigureVariant, x: number, z: number, ry: number, opt: { basket?: boolean; apron?: boolean } = {}): void {
-    const fig = createFigure(variant);
-    const armR = createArm(fig, 1);
-    const armL = createArm(fig, -1);
-    armR.shoulder.rotation.z = 0.1;
-    armL.shoulder.rotation.z = -0.1;
-    if (opt.basket) {
-      armR.shoulder.rotation.x = -0.5;
-      armR.elbow.rotation.x = -0.6;
-      const b = new THREE.Group();
-      const body = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.18, 0.26), lambert(0x3da35d));
-      const handle = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.015, 4, 10, Math.PI), lambert(0x2a7a44));
-      handle.position.y = 0.09;
-      b.add(body, handle);
-      b.position.set(0.34, 0.62, 0.22);
-      fig.root.add(b);
-    }
-    if (opt.apron) {
-      const ap = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.5, 0.05), lambert(0x23262b));
-      ap.position.set(0, 1.0, 0.145);
-      fig.root.add(ap);
-    }
-    const obj = new THREE.Group();
-    obj.add(fig.root);
-    obj.position.set(x, 0, z);
-    obj.rotation.y = ry;
-    scene.add(obj);
-    this.npcs.push({ obj, phase: x * 1.7 + z, baseY: 0 });
   }
 }
 

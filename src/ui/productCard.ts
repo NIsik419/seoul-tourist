@@ -43,7 +43,7 @@ export class ProductCard {
     this.finder.classList.remove('visible');
   }
 
-  showItem(item: ShopItem, ctaKind: 'product' | 'receipt' = 'product'): void {
+  showItem(item: ShopItem, ctaKind: 'product' | 'receipt' | 'kiosk' = 'product'): void {
     this.hideScanning();
     const b = this.body;
     b.replaceChildren();
@@ -62,7 +62,7 @@ export class ProductCard {
       label,
       title,
       section('What it is', text('p', 'scan-p', item.what)),
-      section('Key ingredients', chips),
+      section(item.listTitle ?? 'Key ingredients', chips),
       section('How to use', text('p', 'scan-p', item.how)),
       section('Good to know', text('p', 'scan-p scan-tip', item.tip)),
       createCta(ctaKind),
@@ -72,12 +72,12 @@ export class ProductCard {
   }
 
   /** 계산대 등 일반 안내 카드 */
-  showInfo(title: string, ko: string, lines: string[], ctaKind: 'product' | 'receipt'): void {
+  showInfo(title: string, ko: string, lines: string[], ctaKind: 'product' | 'receipt' | 'kiosk', tag = '✓ Checkout'): void {
     this.hideScanning();
     const b = this.body;
     b.replaceChildren();
     const head = el('div', 'scan-result-head');
-    head.append(text('span', 'scan-ok', '✓ Checkout'), text('span', 'scan-tag', ko));
+    head.append(text('span', 'scan-ok', tag), text('span', 'scan-tag', ko));
     b.append(head, text('h3', 'scan-en', title));
     for (const l of lines) b.appendChild(text('p', 'scan-p card-line', l));
     b.append(createCta(ctaKind), this.keepWalking());

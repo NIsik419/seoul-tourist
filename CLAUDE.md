@@ -59,12 +59,16 @@ src/
     oliveTown.ts     # OLIVE TOWN(가상 K-뷰티) 내부: 통유리 벽, 마스크팩 벽, BEST RANKING 진열대, 계산대, NPC, 핵심 아이템 3개
     oliveArt.ts      # OLIVE TOWN 그림들(타일·마스크팩 벽·간판·창밖 거리·상품 라벨) 전부 캔버스로 그림
     oliveData.ts     # 핵심 아이템 3개 + 택스 리펀 안내 문구 (가상 상품, 예시 가격: 팀 확인 필요)
+    shopKit.ts       # 걷는 매장 공통 껍데기: 방(바닥·벽·통유리·창밖 거리), 걸이 간판, 화장대, 바구니, NPC
+    dasoShop.ts      # DASO(가상 생활용품·기념품) 내부: 과자 벽, KOREAN SOUVENIR 진열대, 셀프 계산대, 핵심 아이템 3개
+    dasoArt.ts       # DASO 그림들(과자 벽·간판·스티커·키오스크 화면)
+    dasoData.ts      # DASO 핵심 아이템 3개 + 셀프 계산 안내 (가상 상품, 예시 가격: 팀 확인 필요)
     glbSlot.ts       # 핵심 아이템 GLB 교체 자리: public/models/olive-<id>.glb 가 있으면 코드 모양을 대체
     cosmetics.ts     # (옛) 선반 탭 방식 화장품 가게. OLIVE TOWN 으로 대체돼 지금은 연결 안 됨
     cosmeticsData.ts # 상품 데이터(한글 라벨/영어 설명) + 데모 문구(팀 확인 필요)
     cosmeticsCopy.ts # 화장품 가게 새 문구 한곳에: 탭·앱 유도(CTA)·영수증 데이터·물어볼 말 카드 (팀 확인 필요)
     drugstoreWall.ts # 화장품 가게 뒷벽: 가상 브랜드 존 5개, 네임플레이트, 모델 광고(그림), 기울어진 테스터 트레이, LED 헤더, CCTV
-    variety.ts       # 생활용품 가게: 선반 3D + 미니게임 연결
+    variety.ts       # (옛) 생활용품 가게 + 예산 미니게임. DASO 로 대체돼 지금은 연결 안 됨
     restaurant.ts    # 고깃집 내부: 한글 메뉴판 탭 → 영어 메뉴·주문 → 한글 영수증 → 영어 내역 (KOIN 인식 데모)
     restaurantData.ts # 메뉴·영수증 데이터 (가상 가게, 예시 가격: 팀 확인 필요)
     photoBooth.ts    # 사진 부스: 포즈 → 3-2-1 → 4컷 촬영 → 스트립 → 공유
