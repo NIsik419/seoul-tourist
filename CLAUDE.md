@@ -23,7 +23,7 @@ src/
     player.ts        # 캐릭터 이동·회전. GLB 교체 시 body 그룹만 바꿈
     cameraRig.ts     # 3인칭 추적 카메라 (진행 방향 +x 고정)
     avatar.ts        # 사진 부스 포즈 캐릭터 (어깨·팔꿈치 관절, 포즈 프리셋, 이모지 소품)
-    outfit.ts        # 기본 캐릭터 몸 (홍대 스트릿룩: 오버핏 후드, 와이드 팬츠, 버킷햇, 크로스백) — player·avatar 공용
+    outfit.ts        # 캐릭터 몸 (reference 캐릭터 시트: Alex / Sara / Minho 변형) — player·avatar·NPC 공용
   controls/
     input.ts         # InputSource 인터페이스 + InputManager (입력 합치기)
     keyboard.ts      # PC: WASD / 방향키
@@ -55,7 +55,12 @@ src/
     room.ts          # 가게 내부 공통: 방(바닥·벽·조명) + 칸 수 바뀌는 선반(가격 레일) + 카메라 맞춤
     drugstoreDecor.ts # 화장품 가게 소품: 1+1·세일 스티커, 테스터 줄 + BEST 헤더, 장바구니
     tapPicker.ts     # 캔버스 탭 → 3D 물체 선택 (Raycaster 는 visible 무시: 숨긴 건 targets 에서 빼기)
-    cosmetics.ts     # 화장품 가게: 상품 탭 → Scan with KOIN → 영어 카드
+    walkShop.ts      # 걸어 다니는 매장 공통 틀: 캐릭터 이동, 쿼터뷰 카메라, [E] 프롬프트+하이라이트, 탭 레이캐스트, 레이저 스캔 → 카드
+    oliveTown.ts     # OLIVE TOWN(가상 K-뷰티) 내부: 통유리 벽, 마스크팩 벽, BEST RANKING 진열대, 계산대, NPC, 핵심 아이템 3개
+    oliveArt.ts      # OLIVE TOWN 그림들(타일·마스크팩 벽·간판·창밖 거리·상품 라벨) 전부 캔버스로 그림
+    oliveData.ts     # 핵심 아이템 3개 + 택스 리펀 안내 문구 (가상 상품, 예시 가격: 팀 확인 필요)
+    glbSlot.ts       # 핵심 아이템 GLB 교체 자리: public/models/olive-<id>.glb 가 있으면 코드 모양을 대체
+    cosmetics.ts     # (옛) 선반 탭 방식 화장품 가게. OLIVE TOWN 으로 대체돼 지금은 연결 안 됨
     cosmeticsData.ts # 상품 데이터(한글 라벨/영어 설명) + 데모 문구(팀 확인 필요)
     cosmeticsCopy.ts # 화장품 가게 새 문구 한곳에: 탭·앱 유도(CTA)·영수증 데이터·물어볼 말 카드 (팀 확인 필요)
     drugstoreWall.ts # 화장품 가게 뒷벽: 가상 브랜드 존 5개, 네임플레이트, 모델 광고(그림), 기울어진 테스터 트레이, LED 헤더, CCTV
@@ -94,6 +99,9 @@ src/
     boothUi.ts       # 사진 부스 촬영 화면: 뷰파인더, 4칸, 포즈 버튼, 프레임 색, 카운트다운
     photoResult.ts   # 4컷 결과: Share / Save / Retake / Done
     finale.ts        # 마무리 화면: 다녀온 곳, 4컷, Get KOIN
+    shopHud.ts       # 걷는 매장 HUD: 미니맵+이름, 퀘스트, 핫바, [E] 프롬프트, 토스트
+    productCard.ts   # 레이저 스캔 뷰파인더 + 제품 카드(영문 설명·성분·원화 가격·팁) / 안내 카드
+    hotbar.ts        # 하단 핫바 3칸 (거리·매장 HUD 공용)
     soundButton.ts   # 오른쪽 위 소리 켜기/끄기
     styles.css
 public/
@@ -113,6 +121,7 @@ public/
 ## 시각 방향 (2단계 개편)
 - 밝은 캐주얼 3D(로우~미드폴리), 낮 햇빛, 쿼터뷰 3인칭 (config CAMERA). 거리는 80m 로 짧게.
 - HUD: 좌상단 미니맵+위치명, 우상단 퀘스트, 하단 핫바(3칸).
+- 캐릭터·매장 내부는 `reference/` 의 제미나이 그림(비율·색감·디테일)을 최대한 따른다. 핵심 아이템 2~3개만 별도 그룹(GLB 교체 가능).
 - 옛 좌표로 박힌 소품은 `inStreet(x)` 로 거른다.
 
 ## 좌표계 약속

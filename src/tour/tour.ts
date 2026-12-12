@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { SPOT } from '../config';
+import type { HotbarItem } from '../ui/hotbar';
 import { triggerPoint, type Spot } from '../world/spots';
 
 /** 투어 진행 상태 (메모리에만 보관, 서버 저장 없음) */
@@ -7,6 +8,8 @@ export class Tour {
   readonly visited = new Set<string>();
   /** 사진 부스 4컷 (data URL). 메모리에만 */
   photo: string | null = null;
+  /** 매장에서 스캔해 담은 아이템 (핫바에 표시). 메모리에만 */
+  readonly inventory: HotbarItem[] = [];
   private readonly points: Map<string, THREE.Vector3>;
 
   constructor(readonly spots: Spot[]) {

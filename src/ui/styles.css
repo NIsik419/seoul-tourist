@@ -1855,3 +1855,108 @@ canvas.scene {
 .finale [hidden] {
   display: none !important;
 }
+
+/* ---------- 걷는 매장 (OLIVE TOWN 등) ---------- */
+.shop-hud .hud-hint {
+  display: none;
+}
+.shop-hud.dim .shop-prompt {
+  display: none;
+}
+.shop-map {
+  position: absolute;
+  top: calc(max(12px, env(safe-area-inset-top)) + 58px);
+  left: max(12px, env(safe-area-inset-left));
+  padding: 4px;
+  border-radius: 12px;
+  background: rgba(40, 44, 52, 0.62);
+}
+.shop-map-canvas {
+  position: relative;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.shop-map-me {
+  position: absolute;
+  left: -5px;
+  top: -5px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #2e7dff;
+  border: 2px solid #fff;
+}
+.shop-prompt {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: none;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px 8px 8px;
+  border: 2px solid rgba(255, 233, 150, 0.95);
+  border-radius: 12px;
+  background: rgba(40, 44, 52, 0.88);
+  color: #fff;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: auto;
+  touch-action: manipulation;
+  box-shadow: 0 0 14px rgba(255, 233, 150, 0.55);
+}
+.shop-prompt.visible {
+  display: flex;
+}
+.shop-prompt-key {
+  min-width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  background: #fff;
+  color: #1b1d2a;
+  font-size: 15px;
+}
+.card-ko {
+  margin: 8px 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--paper, #eee);
+  color: var(--ink, #333);
+}
+.card-ko-main {
+  font-size: 20px;
+  font-weight: 800;
+}
+.card-ko-sub {
+  font-size: 12px;
+  opacity: 0.8;
+}
+.card-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.card-price {
+  font-size: 18px;
+  font-weight: 800;
+  color: #2b7a2b;
+  white-space: nowrap;
+}
+.card-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.card-chip {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #eef6ea;
+  color: #2b5a2b;
+  font-size: 12px;
+  font-weight: 600;
+}

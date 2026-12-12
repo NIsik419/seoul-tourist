@@ -8,7 +8,7 @@ import { InputManager } from './controls/input';
 import { JoystickInput } from './controls/joystick';
 import { KeyboardInput } from './controls/keyboard';
 import { BuskingShow } from './interiors/busking';
-import { CosmeticsShop } from './interiors/cosmetics';
+import { OliveTown } from './interiors/oliveTown';
 import type { Experience } from './interiors/experience';
 import { ExperienceHost } from './interiors/host';
 import { PhotoBooth } from './interiors/photoBooth';
@@ -120,6 +120,8 @@ function start() {
   scene.add(arrow.group);
 
   const rig = new CameraRig(camera);
+  // 개발 서버에서만: 브라우저 콘솔·자동 점검용 텔레포트 (프로덕션 빌드에서는 제거됨)
+  if (import.meta.env.DEV) (window as unknown as { __koin: unknown }).__koin = { player, rig };
   rig.update(0, player.position, true);
 
   // ---------- Input / UI ----------
@@ -156,7 +158,14 @@ function start() {
   const spotById = (id: string) => SPOTS.find((s) => s.id === id)!;
   const busking = new BuskingShow(scene, spotById('busking'));
   const factories: Record<string, () => Experience> = {
-    cosmetics: () => new CosmeticsShop(renderer.domElement, spotById('cosmetics')),
+    cosmetics: () =>
+      new OliveTown(renderer.domElement, spotById('cosmetics'), {
+        onCollect: (item) => {
+          tour.inventory.push(item);
+          hud.setHotbar(tour.inventory);
+        },
+        inventory: () => tour.inventory,
+      }),
     variety: () => new VarietyStore(renderer.domElement, spotById('variety')),
     bbq: () => new KbbqRestaurant(renderer.domElement, spotById('bbq')),
     photo: () =>
@@ -256,6 +265,7 @@ function start() {
       applyMix(streetMix);
       input.enabled = true;
       hud.setVisible(true);
+      hud.setHotbar(tour.inventory);
       player.object.visible = true;
       arrow.group.visible = true;
       const spot = experienceSpot.get(exp);

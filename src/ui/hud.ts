@@ -1,4 +1,5 @@
 import type { Spot } from '../world/spots';
+import { createHotbar, type HotbarItem } from './hotbar';
 
 /**
  * 3D 위에 얹는 DOM UI: 진행도, 안내 문구, Enter 버튼, 토스트.
@@ -11,7 +12,7 @@ export class Hud {
   private readonly questTitle: HTMLDivElement;
   private readonly questText: HTMLDivElement;
   private readonly quest: HTMLDivElement;
-  private readonly hotbar: HTMLDivElement;
+  private readonly hotbarCtl = createHotbar();
   private questName = 'Traveler Quest';
   private questVerb = 'Explore the street';
   private readonly enterWrap: HTMLDivElement;
@@ -33,8 +34,7 @@ export class Hud {
     this.questText = div('hud-quest-text');
     this.quest.append(this.questTitle, this.questText);
     // 하단 핫바 (수집한 아이템 3칸)
-    this.hotbar = div('hud-hotbar');
-    for (let i = 0; i < HOTBAR_SLOTS; i++) this.hotbar.appendChild(div('hud-slot'));
+
     this.toastEl = div('hud-toast');
 
     this.enterWrap = div('hud-enter');
@@ -52,7 +52,7 @@ export class Hud {
     this.finishBtn.textContent = '🎉 Finish';
     this.finishBtn.hidden = true;
 
-    this.root.append(this.progress, this.quest, this.hotbar, this.hint, this.enterWrap, this.finishBtn, this.toastEl);
+    this.root.append(this.progress, this.quest, this.hotbarCtl.el, this.hint, this.enterWrap, this.finishBtn, this.toastEl);
     parent.appendChild(this.root);
   }
 
@@ -100,26 +100,9 @@ export class Hud {
     this.questVerb = verb;
   }
 
-  /** 핫바: 모은 아이템. 칸 수(3)를 넘으면 앞쪽부터 보인다. 바뀔 때만 호출 */
-  setHotbar(items: { icon: string; label: string; count?: number }[]): void {
-    const slots = this.hotbar.children;
-    for (let i = 0; i < slots.length; i++) {
-      const it = items[i];
-      const el = slots[i] as HTMLElement;
-      el.classList.toggle('filled', !!it);
-      el.innerHTML = '';
-      if (!it) continue;
-      const ic = div('hud-slot-icon');
-      ic.textContent = it.icon;
-      const lb = div('hud-slot-label');
-      lb.textContent = it.label;
-      el.append(ic, lb);
-      if (it.count && it.count > 1) {
-        const c = div('hud-slot-count');
-        c.textContent = `${it.count}x`;
-        el.appendChild(c);
-      }
-    }
+  /** 핫바: 모은 아이템. 바뀔 때만 호출 */
+  setHotbar(items: HotbarItem[]): void {
+    this.hotbarCtl.set(items);
   }
 
   /** 투어를 다 돌면 진행도 아래에 마무리 화면 다시 열기 버튼 */
@@ -139,8 +122,6 @@ export class Hud {
     this.toastTimer = window.setTimeout(() => this.toastEl.classList.remove('visible'), ms);
   }
 }
-
-const HOTBAR_SLOTS = 3;
 
 function div(className: string): HTMLDivElement {
   const d = document.createElement('div');

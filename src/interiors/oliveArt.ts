@@ -1,0 +1,364 @@
+import * as THREE from 'three';
+import type { ShopItem } from './oliveData';
+
+/**
+ * OLIVE TOWN 안쪽 그림들 (전부 코드로 그림. 실제 로고·광고 모델 없음, 얼굴은 단순화한 가상 인물).
+ * 바닥 타일, 마스크팩 벽, 랭킹 진열대 간판, 걸이 간판, 창밖 거리, 상품 라벨.
+ */
+const KO = '"Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", "Malgun Gothic", sans-serif';
+const EN = '"Arial Black", "Helvetica Neue", Arial, sans-serif';
+
+export function canvasTex(w: number, h: number, draw: (g: CanvasRenderingContext2D) => void, repeat = false): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  draw(c.getContext('2d')!);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+
+const rr = (g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) => {
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r);
+  g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r);
+  g.arcTo(x, y, x + w, y, r);
+  g.closePath();
+};
+
+function rng(seed: number): () => number {
+  let s = seed;
+  return () => ((s = (s * 16807) % 2147483647) / 2147483647);
+}
+
+/** 연한 베이지 큰 타일 + 줄눈 (2×2 칸, 1칸 = 1m) */
+export function floorTexture(): THREE.CanvasTexture {
+  return canvasTex(256, 256, (g) => {
+    const r = rng(11);
+    for (let i = 0; i < 2; i++)
+      for (let j = 0; j < 2; j++) {
+        const v = 226 + Math.floor(r() * 10);
+        g.fillStyle = `rgb(${v},${v - 5},${v - 14})`;
+        g.fillRect(i * 128, j * 128, 128, 128);
+      }
+    g.strokeStyle = 'rgba(160,150,135,0.7)';
+    g.lineWidth = 3;
+    g.strokeRect(1.5, 1.5, 253, 253);
+    g.beginPath();
+    g.moveTo(128, 0);
+    g.lineTo(128, 256);
+    g.moveTo(0, 128);
+    g.lineTo(256, 128);
+    g.stroke();
+  }, true);
+}
+
+/** 마스크팩 벽: 줄마다 알록달록한 팩 (가상 상품, 글자 없음) */
+export function maskWallTexture(): THREE.CanvasTexture {
+  const W = 1536;
+  const H = 384;
+  return canvasTex(W, H, (g) => {
+    g.fillStyle = '#f1efe9';
+    g.fillRect(0, 0, W, H);
+    const palette = ['#8fd16a', '#f7a8c4', '#ffd86b', '#8ecae6', '#ff9d7a', '#c3a6ff', '#7fd6c2', '#ff7f9f', '#5aa9e6', '#b5e05a', '#ffb347', '#e9e9e9'];
+    const r = rng(5);
+    const rows = 6;
+    const rh = H / rows;
+    for (let row = 0; row < rows; row++) {
+      let x = 6;
+      while (x < W - 40) {
+        const color = palette[Math.floor(r() * palette.length)];
+        const n = 3 + Math.floor(r() * 4); // 같은 색 팩 여러 장을 겹쳐 세움
+        for (let k = n - 1; k >= 0; k--) {
+          const px = x + k * 5;
+          g.fillStyle = k === 0 ? color : shade(color, 0.86 - k * 0.04);
+          rr(g, px, row * rh + 8 + k * 1.5, 40, rh - 24, 4);
+          g.fill();
+        }
+        // 맨 앞 팩: 얼굴 마스크 그림
+        g.fillStyle = 'rgba(255,255,255,0.88)';
+        g.beginPath();
+        g.ellipse(x + 20, row * rh + rh * 0.42, 11, 14, 0, 0, Math.PI * 2);
+        g.fill();
+        g.fillStyle = shade(color, 0.7);
+        g.fillRect(x + 12, row * rh + rh * 0.36, 5, 3);
+        g.fillRect(x + 23, row * rh + rh * 0.36, 5, 3);
+        g.fillRect(x + 16, row * rh + rh * 0.55, 9, 2);
+        x += 40 + n * 5 + 6;
+      }
+      g.fillStyle = '#c9ccd0';
+      g.fillRect(0, (row + 1) * rh - 10, W, 6);
+      // 가격표 줄
+      g.fillStyle = '#ffffff';
+      for (let px = 20; px < W; px += 96) g.fillRect(px, (row + 1) * rh - 7, 40, 6);
+    }
+  });
+}
+
+function shade(hex: string, k: number): string {
+  const n = parseInt(hex.slice(1), 16);
+  const f = (v: number) => Math.max(0, Math.min(255, Math.round(v * k)));
+  return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`;
+}
+
+/** 마스크팩 벽 위 연두 조명 간판 */
+export function maskHeaderTexture(): THREE.CanvasTexture {
+  return canvasTex(1024, 160, (g) => {
+    const grad = g.createLinearGradient(0, 0, 1024, 0);
+    grad.addColorStop(0, '#d9f5c9');
+    grad.addColorStop(0.5, '#e9fadd');
+    grad.addColorStop(1, '#bfe9a8');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 1024, 160);
+    g.fillStyle = '#2b3a2b';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = `800 82px ${EN}`;
+    g.fillText('MASK PACK', 430, 66);
+    g.font = `700 44px ${KO}`;
+    g.fillText('마스크팩', 430, 128);
+    // 얼굴 마스크 장식
+    g.fillStyle = 'rgba(255,255,255,0.8)';
+    for (const x of [820, 940]) {
+      g.beginPath();
+      g.ellipse(x, 80, 38, 54, 0, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = '#9fd18a';
+      g.fillRect(x - 22, 62, 14, 7);
+      g.fillRect(x + 8, 62, 14, 7);
+      g.fillRect(x - 10, 100, 20, 5);
+      g.fillStyle = 'rgba(255,255,255,0.8)';
+    }
+  });
+}
+
+/** 걸이 간판 (흰 판 + 검정 글자 + 작은 한글/부제) */
+export function hangSignTexture(title: string, sub?: string): THREE.CanvasTexture {
+  return canvasTex(512, 160, (g) => {
+    g.fillStyle = '#ffffff';
+    g.fillRect(0, 0, 512, 160);
+    g.strokeStyle = '#c9ccd0';
+    g.lineWidth = 6;
+    g.strokeRect(3, 3, 506, 154);
+    g.fillStyle = '#16181d';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = `800 ${title.length > 10 ? 54 : 70}px ${EN}`;
+    g.fillText(title, 256, sub ? 62 : 82, 470);
+    if (sub) {
+      g.font = `700 36px ${KO}`;
+      g.fillText(sub, 256, 122, 470);
+    }
+  });
+}
+
+/** 랭킹 진열대 가운데 판: BEST RANKING + 구역 머리글 */
+export function rankingDividerTexture(): THREE.CanvasTexture {
+  return canvasTex(1536, 384, (g) => {
+    g.fillStyle = '#f4f6f2';
+    g.fillRect(0, 0, 1536, 384);
+    g.fillStyle = '#16181d';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = `800 120px ${EN}`;
+    g.fillText('BEST RANKING', 768, 96);
+    const sec = [
+      { c: '#59b34a', t: 'K-Beauty Top 1: Cica Serum' },
+      { c: '#f2b11b', t: 'Sheet Mask' },
+      { c: '#4aa3d8', t: 'Hydrating Toner' },
+    ];
+    sec.forEach((s, i) => {
+      const x = 14 + i * 506;
+      g.fillStyle = s.c;
+      rr(g, x, 190, 490, 170, 18);
+      g.fill();
+      g.fillStyle = '#ffffff';
+      g.font = `800 50px ${EN}`;
+      g.fillText(s.t, x + 245, 255, 450);
+      g.font = `700 36px ${KO}`;
+      g.fillText(['베스트 1위', '인기 마스크팩', '수분 토너'][i], x + 245, 318, 450);
+    });
+  });
+}
+
+/** 한글만 적힌 상품 라벨 (원통에 감김) */
+export function itemLabelTexture(item: ShopItem): THREE.CanvasTexture {
+  return canvasTex(256, 192, (g) => {
+    g.fillStyle = item.paper;
+    g.fillRect(0, 0, 256, 192);
+    g.fillStyle = item.ink;
+    g.fillRect(0, 0, 256, 18);
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = `800 40px ${KO}`;
+    g.fillText(item.ko, 128, 84, 230);
+    g.font = `600 24px ${KO}`;
+    g.fillText(item.koSub, 128, 134, 230);
+  });
+}
+
+/** 마스크팩 포장 (낱개): 얼굴 그림 + 한글 */
+export function maskPacketTexture(item: ShopItem): THREE.CanvasTexture {
+  return canvasTex(160, 224, (g) => {
+    g.fillStyle = item.paper;
+    g.fillRect(0, 0, 160, 224);
+    g.fillStyle = '#' + item.color.toString(16).padStart(6, '0');
+    g.fillRect(0, 0, 160, 26);
+    g.fillRect(0, 198, 160, 26);
+    g.fillStyle = 'rgba(255,255,255,0.95)';
+    g.beginPath();
+    g.ellipse(80, 98, 42, 56, 0, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = item.ink;
+    g.fillRect(52, 80, 20, 8);
+    g.fillRect(88, 80, 20, 8);
+    g.fillRect(68, 118, 24, 6);
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = `800 26px ${KO}`;
+    g.fillText(item.ko, 80, 176, 148);
+  });
+}
+
+/** 가게 간판 (뒷벽): 가상 상호 OLIVE TOWN + 나뭇잎 모양 */
+export function brandSignTexture(): THREE.CanvasTexture {
+  return canvasTex(1024, 192, (g) => {
+    g.fillStyle = '#ffffff';
+    g.fillRect(0, 0, 1024, 192);
+    g.fillStyle = '#3f9a37';
+    g.beginPath();
+    g.moveTo(120, 150);
+    g.bezierCurveTo(60, 110, 80, 40, 170, 30);
+    g.bezierCurveTo(190, 100, 160, 140, 120, 150);
+    g.fill();
+    g.strokeStyle = '#ffffff';
+    g.lineWidth = 6;
+    g.beginPath();
+    g.moveTo(116, 140);
+    g.lineTo(158, 50);
+    g.stroke();
+    g.fillStyle = '#2d3a2d';
+    g.textAlign = 'left';
+    g.textBaseline = 'middle';
+    g.font = `800 112px ${EN}`;
+    g.fillText('OLIVE TOWN', 220, 92, 760);
+  });
+}
+
+/** 입간판 모델 그림 (단순화한 가상 인물 + 문구). 실제 모델 얼굴 아님 */
+export function standeeTexture(): THREE.CanvasTexture {
+  return canvasTex(256, 512, (g) => {
+    const grad = g.createLinearGradient(0, 0, 0, 512);
+    grad.addColorStop(0, '#ffe3ec');
+    grad.addColorStop(1, '#fdf6f0');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 256, 512);
+    g.fillStyle = '#5a3a2a'; // 머리
+    g.beginPath();
+    g.ellipse(128, 200, 78, 96, 0, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = '#f7d9c4'; // 얼굴
+    g.beginPath();
+    g.ellipse(128, 215, 56, 70, 0, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = '#3a2a22';
+    g.fillRect(96, 208, 18, 5);
+    g.fillRect(142, 208, 18, 5);
+    g.strokeStyle = '#d9667a';
+    g.lineWidth = 5;
+    g.beginPath();
+    g.arc(128, 246, 14, 0.2, Math.PI - 0.2);
+    g.stroke();
+    g.fillStyle = '#ffffff'; // 어깨 + 크림 병
+    g.fillRect(40, 300, 176, 120);
+    g.fillStyle = '#8fd16a';
+    rr(g, 150, 300, 50, 90, 10);
+    g.fill();
+    g.fillStyle = '#2b3a2b';
+    g.textAlign = 'center';
+    g.font = `800 34px ${EN}`;
+    g.fillText('GLOW WEEK', 128, 56);
+    g.font = `700 30px ${KO}`;
+    g.fillText('마스크팩 1+1', 128, 98);
+    g.fillStyle = '#d9667a';
+    g.font = `800 36px ${EN}`;
+    g.fillText('1+1', 128, 470);
+  });
+}
+
+/** 유리 너머 낮 거리 풍경: 하늘, 파스텔 건물, 빨간 DASO 간판 건물, 행인, 전구 줄 */
+export function streetBackdropTexture(): THREE.CanvasTexture {
+  const W = 1536;
+  const H = 512;
+  return canvasTex(W, H, (g) => {
+    const sky = g.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, '#9fd3f2');
+    sky.addColorStop(0.6, '#e8f4fb');
+    g.fillStyle = sky;
+    g.fillRect(0, 0, W, H);
+    const r = rng(21);
+    const cols = ['#e9d9c8', '#d6dde6', '#f0e0d0', '#c9d4c8', '#e6d3d9', '#d8cfc0'];
+    for (let x = -20; x < W; ) {
+      const w = 140 + r() * 120;
+      const h = 220 + r() * 160;
+      g.fillStyle = cols[Math.floor(r() * cols.length)];
+      g.fillRect(x, H - 120 - h, w, h);
+      g.fillStyle = 'rgba(80,110,140,0.45)';
+      for (let wy = H - 120 - h + 24; wy < H - 150; wy += 46)
+        for (let wx = x + 16; wx < x + w - 30; wx += 44) g.fillRect(wx, wy, 26, 30);
+      x += w + 6;
+    }
+    // 마주 보는 빨간 가게 (가상 DASO)
+    g.fillStyle = '#ffffff';
+    g.fillRect(560, H - 250, 420, 150);
+    g.fillStyle = '#e53935';
+    g.fillRect(560, H - 250, 420, 66);
+    g.fillStyle = '#ffffff';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = `800 56px ${EN}`;
+    g.fillText('DASO', 770, H - 217);
+    g.fillStyle = '#cfe8f7';
+    g.fillRect(580, H - 180, 380, 70);
+    // 인도
+    g.fillStyle = '#c9c4bd';
+    g.fillRect(0, H - 120, W, 120);
+    g.fillStyle = '#d97a7a';
+    for (let x = 0; x < W; x += 64) g.fillRect(x + ((x / 64) % 2) * 32, H - 60, 32, 18);
+    // 행인
+    const shirt = ['#ff8a65', '#4db6ac', '#7986cb', '#ffd54f', '#f06292'];
+    for (let i = 0; i < 9; i++) {
+      const x = 80 + i * 165 + r() * 60;
+      g.fillStyle = shirt[i % shirt.length];
+      g.fillRect(x, H - 190, 22, 50);
+      g.fillStyle = '#f2cfae';
+      g.beginPath();
+      g.arc(x + 11, H - 200, 12, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = '#34495e';
+      g.fillRect(x + 2, H - 140, 18, 44);
+    }
+    // 전구 줄
+    g.strokeStyle = 'rgba(60,60,60,0.7)';
+    g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(0, 90);
+    g.quadraticCurveTo(W / 4, 150, W / 2, 90);
+    g.quadraticCurveTo((W * 3) / 4, 150, W, 90);
+    g.stroke();
+    g.fillStyle = '#ffe28a';
+    for (let t = 0; t <= 1; t += 0.03) {
+      const seg = t < 0.5 ? t * 2 : (t - 0.5) * 2;
+      const x0 = t < 0.5 ? 0 : W / 2;
+      const x = x0 + seg * (W / 2);
+      const y = 90 + Math.sin(seg * Math.PI) * 30 + 4;
+      g.beginPath();
+      g.arc(x, y, 5, 0, Math.PI * 2);
+      g.fill();
+    }
+  });
+}
