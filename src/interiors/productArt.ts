@@ -304,3 +304,101 @@ export const SNACK_BAGS: PackSpec[] = [
   { name: 'MELON', ko: '메론', color: '#7cc65a', icon: 'leaf' },
   { name: 'GRAPE', ko: '포도', color: '#8e5ac8', icon: 'berry' },
 ];
+
+/** 화장품 병 (세럼·토너): 뚜껑 + 목 + 몸통 라벨 */
+export function drawBottle(g: G, x: number, y: number, w: number, h: number, p: PackSpec, tall = false): void {
+  g.save();
+  g.translate(x, y);
+  const capH = h * (tall ? 0.16 : 0.12);
+  const neckH = h * 0.06;
+  g.fillStyle = shade(p.color, 0.6);
+  rrect(g, w * 0.3, 0, w * 0.4, capH, 3);
+  g.fill();
+  g.fillStyle = 'rgba(255,255,255,0.8)';
+  g.fillRect(w * 0.38, capH, w * 0.24, neckH);
+  const grad = g.createLinearGradient(0, 0, w, 0);
+  grad.addColorStop(0, shade(p.color, 1.3));
+  grad.addColorStop(0.5, p.color);
+  grad.addColorStop(1, shade(p.color, 0.8));
+  g.fillStyle = grad;
+  rrect(g, w * 0.08, capH + neckH, w * 0.84, h - capH - neckH, w * 0.18);
+  g.fill();
+  g.fillStyle = 'rgba(255,255,255,0.92)';
+  rrect(g, w * 0.16, h * 0.4, w * 0.68, h * 0.42, 4);
+  g.fill();
+  drawIcon(g, p.icon, w / 2, h * 0.5, w * 0.17, p.color);
+  g.fillStyle = shade(p.color, 0.5);
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.font = `800 ${Math.round(w * 0.16)}px ${EN}`;
+  g.fillText(p.name, w / 2, h * 0.66, w * 0.64);
+  g.font = `700 ${Math.round(w * 0.13)}px ${KO}`;
+  g.fillText(p.ko, w / 2, h * 0.76, w * 0.64);
+  g.fillStyle = 'rgba(255,255,255,0.3)';
+  g.fillRect(w * 0.14, capH + neckH + 4, w * 0.1, h * 0.3);
+  g.restore();
+}
+
+/** 복주머니 (비단 주머니): 오므린 목 + 끈 + 술 + 무늬 천 */
+export function drawPouch(g: G, x: number, y: number, w: number, h: number, color: string): void {
+  g.save();
+  g.translate(x, y);
+  g.fillStyle = color;
+  g.beginPath();
+  g.moveTo(w * 0.32, h * 0.18);
+  g.quadraticCurveTo(-w * 0.1, h * 0.55, w * 0.1, h * 0.92);
+  g.quadraticCurveTo(w * 0.5, h * 1.0, w * 0.9, h * 0.92);
+  g.quadraticCurveTo(w * 1.1, h * 0.55, w * 0.68, h * 0.18);
+  g.closePath();
+  g.fill();
+  g.fillStyle = '#ffd54f';
+  g.fillRect(w * 0.3, h * 0.14, w * 0.4, h * 0.07);
+  g.strokeStyle = '#ffc107';
+  g.lineWidth = Math.max(1.5, w * 0.04);
+  g.beginPath();
+  g.moveTo(w * 0.35, h * 0.14);
+  g.quadraticCurveTo(w * 0.2, -h * 0.02, w * 0.1, h * 0.1);
+  g.moveTo(w * 0.65, h * 0.14);
+  g.quadraticCurveTo(w * 0.8, -h * 0.02, w * 0.9, h * 0.1);
+  g.stroke();
+  g.fillStyle = 'rgba(255,255,255,0.85)';
+  for (const [dx, dy] of [[0.3, 0.45], [0.55, 0.6], [0.4, 0.75], [0.65, 0.4]] as const) {
+    g.beginPath();
+    g.arc(w * dx, h * dy, w * 0.07, 0, Math.PI * 2);
+    g.fill();
+  }
+  g.fillStyle = '#ffc107';
+  g.beginPath();
+  g.moveTo(w * 0.42, h);
+  g.lineTo(w * 0.58, h);
+  g.lineTo(w * 0.5, h * 1.12);
+  g.fill();
+  g.fillStyle = 'rgba(255,255,255,0.2)';
+  g.fillRect(w * 0.15, h * 0.3, w * 0.1, h * 0.5);
+  g.restore();
+}
+
+/** 공책: 색 표지 + 흰 제목칸 + 책등 + 고무줄 */
+export function drawNotebook(g: G, x: number, y: number, w: number, h: number, p: PackSpec): void {
+  g.save();
+  g.translate(x, y);
+  g.fillStyle = p.color;
+  rrect(g, 0, 0, w, h, 4);
+  g.fill();
+  g.fillStyle = shade(p.color, 0.7);
+  g.fillRect(0, 0, w * 0.12, h);
+  g.fillStyle = 'rgba(255,255,255,0.92)';
+  rrect(g, w * 0.25, h * 0.15, w * 0.62, h * 0.32, 3);
+  g.fill();
+  drawIcon(g, p.icon, w * 0.56, h * 0.62, w * 0.17, p.color);
+  g.fillStyle = shade(p.color, 0.5);
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.font = `800 ${Math.round(w * 0.13)}px ${EN}`;
+  g.fillText(p.name, w * 0.56, h * 0.26, w * 0.55);
+  g.font = `700 ${Math.round(w * 0.11)}px ${KO}`;
+  g.fillText(p.ko, w * 0.56, h * 0.38, w * 0.55);
+  g.fillStyle = '#2b2b2b';
+  g.fillRect(w * 0.88, 0, w * 0.03, h);
+  g.restore();
+}

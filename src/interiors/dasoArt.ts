@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { canvasTex } from './oliveArt';
 import type { ShopItem } from './oliveData';
-import { SNACK_BAGS, drawSnackBag } from './productArt';
+import { SNACK_BAGS, drawNotebook, drawPouch, drawSnackBag, type PackSpec } from './productArt';
 
 /** DASO(가상 생활용품 매장) 안쪽 그림들. 전부 코드로 그림, 실제 로고 없음 */
 const KO = '"Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", "Malgun Gothic", sans-serif';
@@ -68,30 +68,74 @@ export function snackHeaderTexture(): THREE.CanvasTexture {
   });
 }
 
-/** 기념품 진열대 가운데 판 */
+/** 기념품 진열대 가운데 판: 제목 + 구역 머리글 + 그 구역 상품 한 줄 */
 export function souvenirDividerTexture(): THREE.CanvasTexture {
-  return canvasTex(1536, 384, (g) => {
+  return canvasTex(2048, 512, (g) => {
     g.fillStyle = '#fbf6f4';
-    g.fillRect(0, 0, 1536, 384);
+    g.fillRect(0, 0, 2048, 512);
     g.fillStyle = '#c62828';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.font = `800 112px ${EN}`;
-    g.fillText('KOREAN SOUVENIR', 768, 96, 1440);
+    g.font = `800 120px ${EN}`;
+    g.fillText('KOREAN SOUVENIR', 1024, 70, 1900);
     const sec = [
-      { c: '#e53935', t: 'Traditional Pouch', k: '전통 복주머니' },
-      { c: '#fbc02d', t: 'Notebooks', k: '문구 · 노트' },
-      { c: '#f06292', t: 'Hangul Stickers', k: '한글 스티커' },
+      { c: '#e53935', bg: '#fde3e1', t: 'Traditional Pouch', k: '전통 복주머니' },
+      { c: '#fbc02d', bg: '#fdf2c8', t: 'Notebooks', k: '문구 · 노트' },
+      { c: '#f06292', bg: '#fcdce7', t: 'Hangul Stickers', k: '한글 스티커' },
+    ];
+    const sw = 672;
+    const pouchColors = ['#e53935', '#2e7dff', '#ffb300', '#8e24aa', '#43a047', '#ec407a'];
+    const nb: PackSpec[] = [
+      { name: 'NOTE', ko: '노트', color: '#fbc02d', icon: 'star' },
+      { name: 'HANGUL', ko: '한글', color: '#42a5f5', icon: 'flower' },
+      { name: 'SEOUL', ko: '서울', color: '#ec407a', icon: 'heart' },
+      { name: 'DIARY', ko: '일기', color: '#66bb6a', icon: 'leaf' },
+      { name: 'MEMO', ko: '메모', color: '#ff8a65', icon: 'sun' },
+      { name: 'SKETCH', ko: '스케치', color: '#8e6bd0', icon: 'wave' },
     ];
     sec.forEach((s, i) => {
-      const x = 14 + i * 506;
+      const x = 10 + i * (sw + 8);
+      g.fillStyle = s.bg;
+      g.fillRect(x, 150, sw, 350);
       g.fillStyle = s.c;
-      g.fillRect(x, 190, 490, 170);
+      g.fillRect(x, 150, sw, 92);
       g.fillStyle = '#ffffff';
-      g.font = `800 50px ${EN}`;
-      g.fillText(s.t, x + 245, 255, 450);
-      g.font = `700 36px ${KO}`;
-      g.fillText(s.k, x + 245, 318, 450);
+      g.font = `800 46px ${EN}`;
+      g.fillText(s.t, x + sw / 2, 186, sw - 40);
+      g.font = `700 30px ${KO}`;
+      g.fillText(s.k, x + sw / 2, 222, sw - 40);
+      for (let k = 0; k < 6; k++) {
+        const bx = x + 18 + k * 106;
+        if (i === 0) drawPouch(g, bx + 4, 285, 84, 170, pouchColors[k % pouchColors.length]);
+        else if (i === 1) drawNotebook(g, bx + 2, 270, 90, 215, nb[k]);
+        else {
+          g.save();
+          g.translate(bx + 46, 378);
+          g.rotate(((k % 3) - 1) * 0.08);
+          g.translate(-46, -108);
+          g.fillStyle = '#ffffff';
+          g.fillRect(0, 0, 92, 216);
+          g.strokeStyle = '#e1e1e1';
+          g.strokeRect(0, 0, 92, 216);
+          const cols = ['#ef5350', '#ffb300', '#42a5f5', '#66bb6a', '#ab47bc', '#ff7043'];
+          const letters = ['ㄱ', 'ㄴ', 'ㄷ', 'ㅏ', 'ㅓ', 'ㅗ', 'ㅂ', 'ㅅ', 'ㅁ', 'ㅜ', 'ㅣ', 'ㅇ'];
+          g.font = `800 20px ${KO}`;
+          letters.forEach((l, q) => {
+            const cx = 24 + (q % 3) * 22;
+            const cy = 30 + Math.floor(q / 3) * 38;
+            g.fillStyle = cols[(q + k) % cols.length];
+            g.beginPath();
+            g.arc(cx, cy, 11, 0, Math.PI * 2);
+            g.fill();
+            g.fillStyle = '#ffffff';
+            g.fillText(l, cx, cy + 1);
+          });
+          g.fillStyle = '#f06292';
+          g.font = `800 14px ${EN}`;
+          g.fillText('STICKER', 46, 200);
+          g.restore();
+        }
+      }
     });
   });
 }

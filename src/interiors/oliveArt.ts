@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { ShopItem } from './oliveData';
-import { MASK_PACKS, drawIcon, drawMaskPack, drawSnackBag, shade, type IconKind } from './productArt';
+import { MASK_PACKS, drawIcon, drawBottle, drawMaskPack, drawSnackBag, shade, type IconKind } from './productArt';
 
 /**
  * OLIVE TOWN 안쪽 그림들 (전부 코드로 그림. 실제 로고·광고 모델 없음, 얼굴은 단순화한 가상 인물).
@@ -152,31 +152,55 @@ export function hangSignTexture(title: string, sub?: string): THREE.CanvasTextur
   });
 }
 
-/** 랭킹 진열대 가운데 판: BEST RANKING + 구역 머리글 */
+/** 랭킹 진열대 가운데 판: BEST RANKING + 구역 머리글 + 그 구역 상품 한 줄 */
 export function rankingDividerTexture(): THREE.CanvasTexture {
-  return canvasTex(1536, 384, (g) => {
+  return canvasTex(2048, 512, (g) => {
     g.fillStyle = '#f4f6f2';
-    g.fillRect(0, 0, 1536, 384);
+    g.fillRect(0, 0, 2048, 512);
     g.fillStyle = '#16181d';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.font = `800 120px ${EN}`;
-    g.fillText('BEST RANKING', 768, 96);
+    g.font = `800 130px ${EN}`;
+    g.fillText('BEST RANKING', 1024, 70);
     const sec = [
-      { c: '#59b34a', t: 'K-Beauty Top 1: Cica Serum' },
-      { c: '#f2b11b', t: 'Sheet Mask' },
-      { c: '#4aa3d8', t: 'Hydrating Toner' },
+      { c: '#59b34a', bg: '#e6f4e0', t: 'Top 1: Cica Serum', k: '베스트 1위', kind: 'serum' },
+      { c: '#f2b11b', bg: '#fcf1d2', t: 'Sheet Mask', k: '인기 마스크팩', kind: 'mask' },
+      { c: '#4aa3d8', bg: '#dcedf8', t: 'Hydrating Toner', k: '수분 토너', kind: 'toner' },
     ];
+    const sw = 672;
     sec.forEach((s, i) => {
-      const x = 14 + i * 506;
+      const x = 10 + i * (sw + 8);
+      g.fillStyle = s.bg;
+      rr(g, x, 150, sw, 350, 18);
+      g.fill();
       g.fillStyle = s.c;
-      rr(g, x, 190, 490, 170, 18);
+      rr(g, x, 150, sw, 92, 18);
       g.fill();
       g.fillStyle = '#ffffff';
-      g.font = `800 50px ${EN}`;
-      g.fillText(s.t, x + 245, 255, 450);
-      g.font = `700 36px ${KO}`;
-      g.fillText(['베스트 1위', '인기 마스크팩', '수분 토너'][i], x + 245, 318, 450);
+      g.textBaseline = 'middle';
+      g.font = `800 46px ${EN}`;
+      g.fillText(s.t, x + sw / 2 - 70, 186, sw - 200);
+      g.font = `700 30px ${KO}`;
+      g.fillText(s.k, x + sw / 2 - 70, 222, sw - 200);
+      // 순위 뱃지
+      g.fillStyle = '#ffffff';
+      g.beginPath();
+      g.arc(x + sw - 56, 196, 36, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = s.c;
+      g.font = `900 44px ${EN}`;
+      g.fillText(String(i + 1), x + sw - 56, 198);
+      // 상품 줄
+      const r2 = [0, 3, 6];
+      for (let k = 0; k < 6; k++) {
+        const bx = x + 18 + k * 106;
+        if (s.kind === 'mask') {
+          drawMaskPack(g, bx, 262, 92, 228, MASK_PACKS[(k + r2[i]) % MASK_PACKS.length]);
+        } else {
+          const spec = MASK_PACKS[(k * 2 + r2[i]) % MASK_PACKS.length];
+          drawBottle(g, bx + 8, 270 + (s.kind === 'toner' ? 0 : 40), 80, s.kind === 'toner' ? 220 : 180, spec, s.kind === 'serum');
+        }
+      }
     });
   });
 }
