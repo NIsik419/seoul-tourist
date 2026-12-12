@@ -63,6 +63,7 @@ src/
     dasoShop.ts      # DASO(가상 생활용품·기념품) 내부: 과자 벽, KOREAN SOUVENIR 진열대, 셀프 계산대, 핵심 아이템 3개
     dasoArt.ts       # DASO 그림들(과자 벽·간판·스티커·키오스크 화면)
     dasoData.ts      # DASO 핵심 아이템 3개 + 셀프 계산 안내 (가상 상품, 예시 가격: 팀 확인 필요)
+    textureSlot.ts   # 진열 텍스처 교체 자리: public/textures/<매장>/<이름>.webp 가 있으면 코드 그림을 대체 (docs/texture-slots.md)
     glbSlot.ts       # 핵심 아이템 GLB 교체 자리: public/models/olive-<id>.glb 가 있으면 코드 모양을 대체
     cosmetics.ts     # (옛) 선반 탭 방식 화장품 가게. OLIVE TOWN 으로 대체돼 지금은 연결 안 됨
     cosmeticsData.ts # 상품 데이터(한글 라벨/영어 설명) + 데모 문구(팀 확인 필요)

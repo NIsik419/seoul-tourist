@@ -17,6 +17,7 @@ import {
   streetBackdropTexture,
 } from './oliveArt';
 import { OLIVE_ITEMS, TAX_REFUND, won, type ShopItem } from './oliveData';
+import { slotTexture } from './textureSlot';
 import { SHOP, addNpc, basic, basketStacks, buildShell, buildVanity, facing, hangSign, lambert, tickNpcs, type Npc } from './shopKit';
 import { WalkShop, type Interactable } from './walkShop';
 
@@ -134,19 +135,23 @@ export class OliveTown extends WalkShop {
   // ---------- 방 ----------
 
   private buildRoom(scene: THREE.Scene): void {
-    buildShell(scene, { accent: GREEN, backdrop: streetBackdropTexture('olive'), sign: brandSignTexture() });
+    buildShell(scene, {
+      accent: GREEN,
+      backdrop: slotTexture('olive/street', streetBackdropTexture('olive')),
+      sign: slotTexture('olive/brand-sign', brandSignTexture()),
+    });
   }
 
   private buildMaskWall(scene: THREE.Scene): void {
     const g = new THREE.Group();
-    const wall = new THREE.Mesh(new THREE.PlaneGeometry(11.5, 2.7), basic(maskWallTexture()));
+    const wall = new THREE.Mesh(new THREE.PlaneGeometry(11.5, 2.7), basic(slotTexture('olive/mask-wall', maskWallTexture())));
     wall.position.set(8.75, 1.65, WALL_Z - 0.62);
     wall.rotation.y = Math.PI;
     scene.add(wall);
     const cabinet = new THREE.Mesh(new THREE.BoxGeometry(11.5, 0.3, 0.64), lambert(0xf4f4f2));
     cabinet.position.set(8.75, 0.15, WALL_Z - 0.32);
     g.add(cabinet);
-    const header = new THREE.Mesh(new THREE.PlaneGeometry(11.5, 1.0), basic(maskHeaderTexture()));
+    const header = new THREE.Mesh(new THREE.PlaneGeometry(11.5, 1.0), basic(slotTexture('olive/mask-header', maskHeaderTexture())));
     header.position.set(8.75, 3.5, WALL_Z - 0.62);
     header.rotation.y = Math.PI;
     scene.add(header);
@@ -175,7 +180,7 @@ export class OliveTown extends WalkShop {
     box(7.2, 0.05, 1.86, lambert(0xd9dcd6), cx, 0.97, 0);
     // 가운데 칸막이 + 랭킹 간판판 (양면)
     box(7.0, 1.5, 0.08, white, cx, 1.75, 0);
-    const divTex = rankingDividerTexture();
+    const divTex = slotTexture('olive/ranking-divider', rankingDividerTexture());
     for (const s of [-1, 1]) {
       const p = new THREE.Mesh(new THREE.PlaneGeometry(7.0, 1.75), basic(divTex));
       p.position.set(cx, 1.78, s * 0.045);
@@ -262,7 +267,7 @@ export class OliveTown extends WalkShop {
   private buildProps(scene: THREE.Scene, obstacles: Obstacle[]): void {
     // 모델 입간판 (가상 인물 그림)
     const stand = new THREE.Group();
-    const board = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 1.8), basic(standeeTexture(), { side: THREE.DoubleSide }));
+    const board = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 1.8), basic(slotTexture('olive/standee', standeeTexture()), { side: THREE.DoubleSide }));
     board.position.y = 1.05;
     const frame = new THREE.Mesh(new THREE.BoxGeometry(0.96, 1.86, 0.04), lambert(0x222428));
     frame.position.set(0, 1.05, -0.03);

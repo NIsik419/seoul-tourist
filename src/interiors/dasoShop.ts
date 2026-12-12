@@ -9,6 +9,7 @@ import { dasoSignTexture, kioskScreenTexture, snackHeaderTexture, snackWallTextu
 import { swapInGlb } from './glbSlot';
 import { hangSignTexture, itemLabelTexture, streetBackdropTexture } from './oliveArt';
 import { won, type ShopItem } from './oliveData';
+import { slotTexture } from './textureSlot';
 import { SHOP, addNpc, basic, basketStacks, buildShell, buildVanity, facing, hangSign, lambert, tickNpcs, type Npc } from './shopKit';
 import { WalkShop, type Interactable } from './walkShop';
 
@@ -61,7 +62,11 @@ export class DasoShop extends WalkShop {
       rig: { distance: 5.6, height: 5.8, lookAhead: 2.4, lookHeight: 0.8, zFollow: 0.9, side: -2.0, minZ: -4.6, maxZ: 5.6, followSharpness: 5 },
       map,
     });
-    buildShell(scene, { accent: RED, backdrop: streetBackdropTexture('daso'), sign: dasoSignTexture() });
+    buildShell(scene, {
+      accent: RED,
+      backdrop: slotTexture('daso/street', streetBackdropTexture('daso')),
+      sign: slotTexture('daso/brand-sign', dasoSignTexture()),
+    });
     this.buildSnackWall(scene);
     this.buildIsland(scene, obstacles);
     buildVanity(scene, obstacles);
@@ -123,14 +128,14 @@ export class DasoShop extends WalkShop {
 
   private buildSnackWall(scene: THREE.Scene): void {
     const g = new THREE.Group();
-    const wall = new THREE.Mesh(new THREE.PlaneGeometry(11.5, 2.7), basic(snackWallTexture()));
+    const wall = new THREE.Mesh(new THREE.PlaneGeometry(11.5, 2.7), basic(slotTexture('daso/snack-wall', snackWallTexture())));
     wall.position.set(8.75, 1.65, WALL_Z - 0.62);
     wall.rotation.y = Math.PI;
     scene.add(wall);
     const cabinet = new THREE.Mesh(new THREE.BoxGeometry(11.5, 0.3, 0.64), lambert(0xf4f4f2));
     cabinet.position.set(8.75, 0.15, WALL_Z - 0.32);
     g.add(cabinet);
-    const header = new THREE.Mesh(new THREE.PlaneGeometry(11.5, 1.0), basic(snackHeaderTexture()));
+    const header = new THREE.Mesh(new THREE.PlaneGeometry(11.5, 1.0), basic(slotTexture('daso/snack-header', snackHeaderTexture())));
     header.position.set(8.75, 3.5, WALL_Z - 0.62);
     header.rotation.y = Math.PI;
     scene.add(header);
@@ -157,7 +162,7 @@ export class DasoShop extends WalkShop {
     box(7.2, 0.95, 1.8, white, cx, 0.475, 0);
     box(7.2, 0.05, 1.86, lambert(0xd9dcd6), cx, 0.97, 0);
     box(7.0, 1.5, 0.08, white, cx, 1.75, 0);
-    const divTex = souvenirDividerTexture();
+    const divTex = slotTexture('daso/souvenir-divider', souvenirDividerTexture());
     for (const s of [-1, 1]) {
       const p = new THREE.Mesh(new THREE.PlaneGeometry(7.0, 1.75), basic(divTex));
       p.position.set(cx, 1.78, s * 0.045);
