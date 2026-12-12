@@ -54,7 +54,7 @@ export class ProductCard {
     label.style.setProperty('--ink', item.ink);
     label.append(text('div', 'card-ko-main', item.ko), text('div', 'card-ko-sub', item.koSub));
     const title = el('div', 'card-title');
-    title.append(text('h3', 'scan-en', `${item.icon} ${item.en}`), text('div', 'card-price', won(item.price)));
+    title.append(text('h3', 'scan-en', `${item.icon} ${item.en}`), text('div', 'card-price', item.priceLabel ?? won(item.price)));
     const chips = el('div', 'card-chips');
     for (const i of item.ingredients) chips.appendChild(text('span', 'card-chip', i));
     b.append(

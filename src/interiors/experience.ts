@@ -8,6 +8,8 @@ export interface ExperienceContext {
   setSubtitle(text: string): void;
   /** 체험 안의 "Done" 같은 버튼에서 거리로 돌아갈 때 (Exit 버튼과 같음) */
   exit(): void;
+  /** 이 체험 위에 다른 체험을 연다 (예: 사진관 → 사진 부스). 닫으면 이 체험으로 돌아온다 */
+  open(exp: Experience): void;
 }
 
 /**

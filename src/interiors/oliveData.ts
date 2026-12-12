@@ -14,6 +14,8 @@ export interface ShopItem {
   category: string;
   /** 원화 가격 */
   price: number;
+  /** 가격 칸에 가격 대신 보일 글자 (무료 등) */
+  priceLabel?: string;
   what: string;
   ingredients: string[];
   /** 성분 칸 제목 (기본 'Key ingredients', 기념품은 'Made of' 등) */

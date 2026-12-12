@@ -12,6 +12,7 @@ import { OliveTown } from './interiors/oliveTown';
 import type { Experience } from './interiors/experience';
 import { ExperienceHost } from './interiors/host';
 import { PhotoBooth } from './interiors/photoBooth';
+import { PhotoStudio } from './interiors/photoStudio';
 import { KbbqRestaurant } from './interiors/restaurant';
 import { DasoShop } from './interiors/dasoShop';
 import { CameraRig } from './player/cameraRig';
@@ -176,8 +177,16 @@ function start() {
       }),
     bbq: () => new KbbqRestaurant(renderer.domElement, spotById('bbq')),
     photo: () =>
-      new PhotoBooth(renderer, spotById('photo'), (url) => {
-        tour.photo = url;
+      new PhotoStudio(renderer.domElement, spotById('photo'), {
+        onCollect: (item) => {
+          tour.inventory.push(item);
+          hud.setHotbar(tour.inventory);
+        },
+        inventory: () => tour.inventory,
+        photoTaken: () => !!tour.photo,
+        booth: new PhotoBooth(renderer, spotById('photo'), (url) => {
+          tour.photo = url;
+        }),
       }),
     busking: () => busking,
     gate: () => new GbgPoint(gbg!.scene, 'gate'),

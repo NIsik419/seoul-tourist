@@ -62,6 +62,9 @@ export abstract class WalkShop implements Experience {
   protected hud: ShopHud | null = null;
   protected card: ProductCard | null = null;
   protected locked = false;
+  protected ctx: ExperienceContext | null = null;
+  /** 위에 연 체험(사진 부스 등)에서 돌아온 경우 위치를 유지 */
+  private keepPos = false;
   private readonly picker: TapPicker;
   private input: InputManager | null = null;
   private target: Interactable | null = null;
@@ -93,6 +96,7 @@ export abstract class WalkShop implements Experience {
   protected tick(_dt: number, _time: number): void {}
 
   enter(ctx: ExperienceContext): void {
+    this.ctx = ctx;
     const touch = isTouch();
     this.hud = new ShopHud(ctx.content, touch, () => this.useTarget());
     this.card = new ProductCard(ctx.content);
@@ -104,7 +108,8 @@ export abstract class WalkShop implements Experience {
     window.addEventListener('keydown', this.onKey);
     this.locked = false;
     this.target = null;
-    this.player.object.position.copy(this.opts.start);
+    if (!this.keepPos) this.player.object.position.copy(this.opts.start);
+    this.keepPos = false;
     if (import.meta.env.DEV) (window as unknown as { __shop: unknown }).__shop = this; // 개발 서버 점검용
     this.rig.update(0, this.player.position, true);
     this.refreshHud();
@@ -148,6 +153,12 @@ export abstract class WalkShop implements Experience {
     this.camera.aspect = width / height;
     this.camera.fov = width < height ? FOV + 14 : FOV;
     this.camera.updateProjectionMatrix();
+  }
+
+  /** 다른 체험을 위에 연다 (닫으면 이 매장으로 돌아와 같은 자리에 선다) */
+  protected openChild(exp: Experience): void {
+    this.keepPos = true;
+    this.ctx?.open(exp);
   }
 
   /** 대상 물건 하나를 레이저 스캔 연출 후 done() 호출. 그동안 이동 잠금 */

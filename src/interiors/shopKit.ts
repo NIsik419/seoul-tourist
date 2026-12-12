@@ -20,6 +20,10 @@ export interface ShellTheme {
   backdrop: THREE.Texture;
   /** 뒷벽 상호 간판 그림 */
   sign: THREE.Texture;
+  /** 벽 색 (기본 크림) */
+  wall?: number;
+  /** 오른쪽 벽 색 (기본 wall) */
+  rightWall?: number;
 }
 
 export function buildShell(scene: THREE.Scene, theme: ShellTheme): void {
@@ -50,8 +54,8 @@ export function buildShell(scene: THREE.Scene, theme: ShellTheme): void {
   line(3.9, 0, 0.12, 5.3);
 
   // 오른쪽 벽 / 뒷벽 / 처마띠
-  const wallMat = lambert(0xf6f3ec);
-  add(new THREE.BoxGeometry(22, wallH, 0.3), wallMat, 5, wallH / 2, wallZ + 0.15);
+  const wallMat = lambert(theme.wall ?? 0xf6f3ec);
+  add(new THREE.BoxGeometry(22, wallH, 0.3), lambert(theme.rightWall ?? theme.wall ?? 0xf6f3ec), 5, wallH / 2, wallZ + 0.15);
   add(new THREE.BoxGeometry(0.3, wallH, 12), wallMat, x1 + 0.15, wallH / 2, 0);
   const accent = lambert(theme.accent);
   add(new THREE.BoxGeometry(0.34, 1.0, 12), accent, x1 + 0.12, wallH - 0.5, 0);

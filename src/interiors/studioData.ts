@@ -1,0 +1,61 @@
+import type { ShopItem } from './oliveData';
+
+/**
+ * 4컷 사진관(가상 셀프 사진관) 핵심 아이템: 소품 2개 + 무인 키오스크.
+ * 전부 가상. 가격·소품 제공 방식은 예시다. TODO(팀 확인): 실제 사진관마다 다름, KOIN 기능 문구 확인.
+ */
+export const STUDIO_ITEMS: ShopItem[] = [
+  {
+    id: 'bunny',
+    icon: '🐰',
+    ko: '토끼 머리띠',
+    koSub: '소품 · 무료 대여',
+    en: 'Bunny Ear Headband',
+    category: 'Photo prop',
+    price: 0,
+    priceLabel: 'Free to use',
+    listTitle: 'Good with',
+    what: 'A soft headband with floppy ears. Self-photo studios usually have a shelf of props like this to wear in your pictures.',
+    ingredients: ['Pastel frames', 'Peace sign pose', 'Group shots'],
+    how: 'Grab props before you enter the booth. Most booths let you bring them inside.',
+    tip: 'Props are often free to use, but ask the staff if you want to buy one.',
+    color: 0xf8bbd0,
+    paper: '#fde4ee',
+    ink: '#c2417a',
+  },
+  {
+    id: 'sunglasses',
+    icon: '🕶️',
+    ko: '별 선글라스',
+    koSub: '소품 · 무료 대여',
+    en: 'Star Sunglasses',
+    category: 'Photo prop',
+    price: 0,
+    priceLabel: 'Free to use',
+    listTitle: 'Good with',
+    what: 'Fun party sunglasses for photos. Korean photo studios love colorful, cute props.',
+    ingredients: ['Cool pose', 'Black frame', 'Friends'],
+    how: 'Put them on before the countdown. Take them off for one shot if you want a plain photo too.',
+    tip: 'Return props to the shelf so the next group can use them.',
+    color: 0x5aa9e6,
+    paper: '#dff1fb',
+    ink: '#1f6fa8',
+  },
+  {
+    id: 'kiosk',
+    icon: '🎟️',
+    ko: '프레임 선택 · 결제',
+    koSub: '4컷 · 2장 인화',
+    en: 'Photo Booth Kiosk',
+    category: 'Kiosk',
+    price: 5000,
+    listTitle: 'Steps',
+    what: 'You pay and choose a frame at a screen outside the booth. Everything on it is in Korean.',
+    ingredients: ['1. 프레임 (pick a frame)', '2. 결제 (pay)', '3. 촬영 (start shooting)'],
+    how: 'Choose a frame, pay by card, then go in and press the start button inside the booth.',
+    tip: 'Prices are about the same for each group, not per person. Share the cost with friends.',
+    color: 0xb39ddb,
+    paper: '#ece6fa',
+    ink: '#5e45a8',
+  },
+];

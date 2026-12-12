@@ -11,6 +11,8 @@ export interface HostHooks {
 /** 지금 어떤 체험이 열려 있는지 관리하고, 전환·리사이즈를 맡는다. */
 export class ExperienceHost {
   active: Experience | null = null;
+  /** 위에 다른 체험이 열려 있는 동안 아래에 쌓아 두는 체험 */
+  private readonly stack: Experience[] = [];
   private busy = false;
   private width = 1;
   private height = 1;
@@ -34,23 +36,61 @@ export class ExperienceHost {
     void this.frame
       .fadeThrough(() => {
         this.hooks.onOpen(exp);
-        this.frame.show(exp.title, exp.subtitle);
-        exp.resize(this.width, this.height);
-        exp.enter({
-          content: this.frame.content,
-          setSubtitle: (t) => this.frame.setSubtitle(t),
-          exit: () => this.close(),
-        });
-        this.active = exp;
+        this.activate(exp);
       })
       .then(() => {
         this.busy = false;
       });
   }
 
+  /** 열려 있는 체험 안에서 다른 체험으로 (닫으면 원래 체험으로 돌아옴) */
+  private push(next: Experience): void {
+    const cur = this.active;
+    if (this.busy || !cur) return;
+    this.busy = true;
+    next.prime?.();
+    void this.frame
+      .fadeThrough(() => {
+        cur.leave();
+        this.frame.hide();
+        this.stack.push(cur);
+        this.activate(next);
+      })
+      .then(() => {
+        this.busy = false;
+      });
+  }
+
+  private activate(exp: Experience): void {
+    this.frame.show(exp.title, exp.subtitle);
+    exp.resize(this.width, this.height);
+    exp.enter({
+      content: this.frame.content,
+      setSubtitle: (t) => this.frame.setSubtitle(t),
+      exit: () => this.close(),
+      open: (e) => this.push(e),
+    });
+    this.active = exp;
+  }
+
   close(): void {
     const exp = this.active;
     if (this.busy || !exp) return;
+    const prev = this.stack.pop();
+    if (prev) {
+      // 위에 열린 체험만 닫고 아래 체험으로 돌아간다
+      this.busy = true;
+      void this.frame
+        .fadeThrough(() => {
+          exp.leave();
+          this.frame.hide();
+          this.activate(prev);
+        })
+        .then(() => {
+          this.busy = false;
+        });
+      return;
+    }
     this.busy = true;
     void this.frame
       .fadeThrough(() => {
