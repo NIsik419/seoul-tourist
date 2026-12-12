@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { BUILDING_FRONT_Z } from '../config';
+import { BUILDING_FRONT_Z, inStreet } from '../config';
 import { drawFood, FOODS } from './foodArt';
 import type { Obstacle } from './stalls';
 
@@ -68,7 +68,7 @@ export function createMenuBoards(): MenuBoards {
   const W = 0.62;
   const H = 1.15;
   const LEAN = 0.24;
-  for (const b of BOARDS) {
+  for (const b of BOARDS.filter((b) => inStreet(b.x))) {
     const z = b.side * (BUILDING_FRONT_Z - 0.9);
     const zl = z - W / 2;
     const zr = z + W / 2;
@@ -81,7 +81,7 @@ export function createMenuBoards(): MenuBoards {
 
   const PW = 1.0;
   const PH = 2.0;
-  for (const p of POSTERS) {
+  for (const p of POSTERS.filter((p) => inStreet(p.x))) {
     const z = p.side * (BUILDING_FRONT_Z - 0.03);
     // 길 가운데 쪽을 본다: +z 쪽 건물은 -z 를, -z 쪽 건물은 +z 를
     const xl = p.x + (p.side * PW) / 2;

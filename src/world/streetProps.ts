@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { BUILDING_FRONT_Z, STREET } from '../config';
+import { BUILDING_FRONT_Z, STREET, inStreet } from '../config';
 import { lambert } from './materials';
 import { mergeStatic } from './mergeStatic';
 import type { Obstacle } from './stalls';
@@ -73,7 +73,7 @@ export function createStreetProps(): StreetProps {
   const boxGeo = new THREE.BoxGeometry(0.5, 0.7, 0.4);
   const flyerGeos = [0, 1, 2, 3].map((k) => atlasPlane(0.34, 0.46, k));
   const poleTops: THREE.Vector3[][] = [[], []];
-  POLES.forEach((p, i) => {
+  POLES.filter((p) => inStreet(p.x)).forEach((p, i) => {
     const z = p.side * (CURB + 0.45);
     add(poleGeo, concrete, p.x, 4.5, z);
     add(baseGeo, stripeMat, p.x, 0.8, z);
@@ -134,6 +134,7 @@ export function createStreetProps(): StreetProps {
   const bollardGeo = new THREE.CylinderGeometry(0.1, 0.11, 0.85, 8);
   const bandGeo = new THREE.CylinderGeometry(0.112, 0.112, 0.1, 8);
   for (const [x, side] of [[-61, 1], [-59.6, 1], [-31, 1], [-17, 1], [-15.6, 1], [37, 1], [-51, -1], [-49.6, -1], [-9.6, -1], [-8.2, -1], [31, -1], [61, -1]] as const) {
+    if (!inStreet(x)) continue;
     const z = side * (CURB + 0.3);
     add(bollardGeo, yellow, x, 0.52, z);
     add(bandGeo, black, x, 0.75, z);
@@ -142,12 +143,14 @@ export function createStreetProps(): StreetProps {
 
   // ---------- 배달 스쿠터 ----------
   for (const [x, side, ry] of [[-47, 1, 0.3], [-26.5, -1, -0.4], [29.5, -1, 0.5], [45, 1, -0.2]] as const) {
+    if (!inStreet(x)) continue;
     scooter(x, side * (CURB + 2.35), ry);
     obstacles.push({ x, z: side * (CURB + 2.35), r: 0.7 });
   }
 
   // ---------- 빨강·파랑 플라스틱 의자 ----------
   for (const [x, side] of [[-52, -1], [-3, 1], [18.5, -1], [50, 1]] as const) {
+    if (!inStreet(x)) continue;
     plasticChair(x, side * (BUILDING_FRONT_Z - 0.6), 0x2f6fd6, 0);
     plasticChair(x + 0.7, side * (BUILDING_FRONT_Z - 0.6), 0xd62828, 0.3);
     obstacles.push({ x: x + 0.35, z: side * (BUILDING_FRONT_Z - 0.6), r: 0.6 });
@@ -157,6 +160,7 @@ export function createStreetProps(): StreetProps {
   const acGeo = new THREE.BoxGeometry(0.8, 0.62, 0.32);
   const fanGeo = new THREE.CircleGeometry(0.2, 12);
   for (const [x, side, y] of [[-57, -1, 0.35], [-36, 1, 4.6], [-9.5, -1, 4.3], [2, 1, 0.35], [15, 1, 4.8], [24, -1, 0.35], [57, -1, 4.5]] as const) {
+    if (!inStreet(x)) continue;
     const z = side * (BUILDING_FRONT_Z - 0.17);
     add(acGeo, white, x, y, z);
     const fan = add(fanGeo, darkMetal, x + 0.12, y, z - side * 0.17, side === 1 ? Math.PI : 0);
@@ -295,7 +299,7 @@ const BALLOON_TEXT: { text: string; color: string; sub: string }[] = [
 ];
 
 /** 세로 풍선 간판들을 지오메트리 하나로 (빛나는 흰 원통 + 한글 세로 글씨). 고깃집 앞에도 하나 쓰려고 export */
-export function balloonSigns(obstacles: Obstacle[], list = BALLOONS): THREE.Mesh {
+export function balloonSigns(obstacles: Obstacle[], list = BALLOONS.filter((b) => inStreet(b.x))): THREE.Mesh {
   const COLS = BALLOON_TEXT.length + 1; // 마지막 칸은 무늬 없는 흰 면
   const atlas = document.createElement('canvas');
   atlas.width = 128 * COLS;

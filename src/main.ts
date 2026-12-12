@@ -36,7 +36,7 @@ import { createBuskingPlaza } from './world/buskingPlaza';
 import { mergeStatic } from './world/mergeStatic';
 import { createFacades } from './world/facades';
 import { createMenuBoards } from './world/menuBoards';
-import { DUSK, duskSkyTexture } from './world/sky';
+import { DAY, daySkyTexture } from './world/sky';
 import { createStreetProps } from './world/streetProps';
 import { createStalls } from './world/stalls';
 import { createStreet } from './world/street';
@@ -78,11 +78,11 @@ function start() {
 
   // ---------- Scene ----------
   const scene = new THREE.Scene();
-  // 해 질 녘: 푸른 하늘 + 낮게 깔린 따뜻한 빛. 간판·창문·전구는 Basic/emissive 라 스스로 빛난다
-  scene.background = duskSkyTexture();
-  scene.fog = new THREE.Fog(DUSK.fog, RENDER.fogNear, RENDER.fogFar);
-  scene.add(new THREE.HemisphereLight(0xa9bbef, 0x4a3b3b, 1.45));
-  const sun = new THREE.DirectionalLight(0xffb784, 0.95);
+  // 밝고 캐주얼한 오후: 맑은 하늘 + 따뜻한 햇빛 (그림자는 쓰지 않음)
+  scene.background = daySkyTexture();
+  scene.fog = new THREE.Fog(DAY.fog, RENDER.fogNear, RENDER.fogFar);
+  scene.add(new THREE.HemisphereLight(0xeaf4ff, 0xb9a88f, 2.1));
+  const sun = new THREE.DirectionalLight(0xfff1d6, 1.1);
   sun.position.set(-25, 14, 10);
   scene.add(sun);
 
@@ -131,7 +131,9 @@ function start() {
   let activeScene: THREE.Scene = scene;
   let activeSpots: Spot[] = SPOTS;
   let gbg: GbgRegion | null = null;
+  hud.setQuest('Traveler Quest', 'Visit every spot');
   hud.setProgress(0, SPOTS.length);
+  hud.setHotbar([]);
   const miniMap = new MiniMap(hud.root, SPOTS);
   hud.setHint(isTouch ? 'Drag on the left side to walk' : 'Use WASD or arrow keys to walk');
 
@@ -216,6 +218,7 @@ function start() {
     miniMap.root.style.display = 'none';
     hud.hideFinish();
     hud.setNearbySpot(null);
+    hud.setQuest('Palace Quest', 'Visit the palace points');
     hud.setProgress(0, GBG_SPOTS.length);
     hud.setHint('Walk north to Gwanghwamun Gate');
     hud.setVisible(true);

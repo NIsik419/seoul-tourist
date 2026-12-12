@@ -8,6 +8,12 @@ export class Hud {
   readonly root: HTMLDivElement;
   private readonly hint: HTMLDivElement;
   private readonly progress: HTMLDivElement;
+  private readonly questTitle: HTMLDivElement;
+  private readonly questText: HTMLDivElement;
+  private readonly quest: HTMLDivElement;
+  private readonly hotbar: HTMLDivElement;
+  private questName = 'Traveler Quest';
+  private questVerb = 'Explore the street';
   private readonly enterWrap: HTMLDivElement;
   private readonly enterLabel: HTMLDivElement;
   private readonly enterBtn: HTMLButtonElement;
@@ -21,6 +27,14 @@ export class Hud {
     this.root = div('hud');
     this.progress = div('hud-progress');
     this.hint = div('hud-hint');
+    // 우상단 퀘스트
+    this.quest = div('hud-quest');
+    this.questTitle = div('hud-quest-title');
+    this.questText = div('hud-quest-text');
+    this.quest.append(this.questTitle, this.questText);
+    // 하단 핫바 (수집한 아이템 3칸)
+    this.hotbar = div('hud-hotbar');
+    for (let i = 0; i < HOTBAR_SLOTS; i++) this.hotbar.appendChild(div('hud-slot'));
     this.toastEl = div('hud-toast');
 
     this.enterWrap = div('hud-enter');
@@ -38,7 +52,7 @@ export class Hud {
     this.finishBtn.textContent = '🎉 Finish';
     this.finishBtn.hidden = true;
 
-    this.root.append(this.progress, this.hint, this.enterWrap, this.finishBtn, this.toastEl);
+    this.root.append(this.progress, this.quest, this.hotbar, this.hint, this.enterWrap, this.finishBtn, this.toastEl);
     parent.appendChild(this.root);
   }
 
@@ -75,6 +89,37 @@ export class Hud {
 
   setProgress(done: number, total: number): void {
     this.progress.textContent = `${done} / ${total} spots`;
+    this.questTitle.textContent = this.questName;
+    this.questText.textContent = `${this.questVerb} (${done}/${total})`;
+    this.quest.classList.toggle('done', done >= total && total > 0);
+  }
+
+  /** 퀘스트 이름·목표 문구 (지역이 바뀔 때) */
+  setQuest(name: string, verb: string): void {
+    this.questName = name;
+    this.questVerb = verb;
+  }
+
+  /** 핫바: 모은 아이템. 칸 수(3)를 넘으면 앞쪽부터 보인다. 바뀔 때만 호출 */
+  setHotbar(items: { icon: string; label: string; count?: number }[]): void {
+    const slots = this.hotbar.children;
+    for (let i = 0; i < slots.length; i++) {
+      const it = items[i];
+      const el = slots[i] as HTMLElement;
+      el.classList.toggle('filled', !!it);
+      el.innerHTML = '';
+      if (!it) continue;
+      const ic = div('hud-slot-icon');
+      ic.textContent = it.icon;
+      const lb = div('hud-slot-label');
+      lb.textContent = it.label;
+      el.append(ic, lb);
+      if (it.count && it.count > 1) {
+        const c = div('hud-slot-count');
+        c.textContent = `${it.count}x`;
+        el.appendChild(c);
+      }
+    }
   }
 
   /** 투어를 다 돌면 진행도 아래에 마무리 화면 다시 열기 버튼 */
@@ -94,6 +139,8 @@ export class Hud {
     this.toastTimer = window.setTimeout(() => this.toastEl.classList.remove('visible'), ms);
   }
 }
+
+const HOTBAR_SLOTS = 3;
 
 function div(className: string): HTMLDivElement {
   const d = document.createElement('div');

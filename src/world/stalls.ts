@@ -111,7 +111,7 @@ export function createStalls(): StreetStalls {
   };
 
   cart(-30, -1, '붕어빵', '3개 2,000원', 0xd62828, 'bungeoppang');
-  cart(27, 1, '호떡', '1개 1,500원', 0xe85d04, 'hotteok');
+  cart(24, 1, '호떡', '1개 1,500원', 0xe85d04, 'hotteok');
 
   // ---- 편의점 (+z 쪽, x=-24) ----
   const storeX = -24;

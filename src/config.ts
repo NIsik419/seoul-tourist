@@ -2,7 +2,7 @@
 
 export const STREET = {
   /** 거리 전체 길이 (X축) */
-  length: 140,
+  length: 80,
   /** 가운데 보행 도로 폭 */
   roadWidth: 8,
   /** 양쪽 인도 폭 */
@@ -16,20 +16,20 @@ export const PLAYER = {
   speed: 4.5,
   radius: 0.35,
   turnSpeed: 12,
-  startX: -62,
+  startX: -35,
   /** 이동 가능 범위 */
-  minX: -66,
-  maxX: 66,
+  minX: -38,
+  maxX: 38,
   maxAbsZ: BUILDING_FRONT_Z - 0.4,
 } as const;
 
 export const CAMERA = {
   fov: 55,
   /** 캐릭터 뒤쪽 거리 */
-  distance: 7.5,
-  height: 5.8,
+  distance: 7.8,
+  height: 7.6,
   /** 캐릭터보다 살짝 앞을 바라봄 */
-  lookAhead: 4,
+  lookAhead: 3,
   lookHeight: 0.6,
   /** 클수록 빨리 따라붙음 */
   followSharpness: 6,
@@ -46,9 +46,9 @@ export const RENDER = {
   maxPixelRatio: 2,
   /** 이 DPR 이상이면 안티앨리어싱 끔 (고해상도 폰은 체감 차이 적고 비용 큼) */
   antialiasBelowDpr: 2,
-  fogNear: 25,
-  fogFar: 70,
-  sky: 0x1b1d2a,
+  fogNear: 45,
+  fogFar: 110,
+  sky: 0x9fd3f2,
 } as const;
 
 /** 가게 내부·버스킹 관람 등 "체험" 화면 공통 */
@@ -115,3 +115,6 @@ export const PHOTO = {
   subjectBottom: -0.05,
   subjectTop: 2.95,
 } as const;
+
+/** 거리(짧아진 80m) 안쪽에 있는 x 인가? 옛 좌표로 박아 둔 소품을 걸러낼 때 */
+export const inStreet = (x: number): boolean => Math.abs(x) <= STREET.length / 2 - 2;
