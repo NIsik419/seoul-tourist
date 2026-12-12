@@ -83,6 +83,9 @@ export abstract class WalkShop implements Experience {
   private readonly zoomAnchor = new THREE.Vector3();
   private baseFov = FOV;
   private zoomScale = 1;
+  /** 확대 연출을 입히기 전의 카메라 위치 (추적 카메라가 이 값에서 이어 움직여야 흔들리지 않는다) */
+  private readonly cleanPos = new THREE.Vector3();
+  private zoomed = false;
   private scanning = false;
   private readonly tmpLook = new THREE.Vector3();
 
@@ -156,7 +159,11 @@ export abstract class WalkShop implements Experience {
     this.move.x = wz;
     this.move.y = wx;
     this.player.update(dt, this.move);
+    // 지난 프레임에 확대로 옮겨 둔 위치를 되돌려 놓고 추적 카메라를 갱신한다 (그러지 않으면 추적이 확대 위치를 따라 되먹임되어 흔들림)
+    if (this.zoomed) this.camera.position.copy(this.cleanPos);
     this.rig.update(dt, this.player.position);
+    this.cleanPos.copy(this.camera.position);
+    this.zoomed = false;
     this.applyZoom(dt);
     this.tick(dt, time);
     hud.setPlayer(this.player.position.x, this.player.position.z, this.player.facing);
@@ -213,6 +220,7 @@ export abstract class WalkShop implements Experience {
     // 세로 화면은 카드가 아래를 덮으므로 물건이 위쪽에 보이게
     this.tmpLook.y -= (cam.aspect < 1 ? 0.8 : 0.1) * z;
     cam.position.lerp(this.zoomAnchor, 0.4 * z);
+    this.zoomed = true;
     cam.lookAt(this.tmpLook);
     cam.fov = this.baseFov * (1 - 0.38 * z);
     cam.updateProjectionMatrix();
