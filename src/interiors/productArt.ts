@@ -1,0 +1,306 @@
+/**
+ * 진열 상품 포장 그림 공용 도구 (캔버스 2D). 전부 가상 브랜드·일반 명사, 실제 로고·실존 인물 얼굴 없음.
+ * 마스크팩 벽, 과자 벽, 스캔하는 핵심 상품 라벨이 같은 그림 규칙(색 띠, 일러스트 배지, 이름, 광택)을 쓰게 한다.
+ */
+const KO = '"Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", "Malgun Gothic", sans-serif';
+const EN = '"Arial Black", "Helvetica Neue", Arial, sans-serif';
+
+type G = CanvasRenderingContext2D;
+
+export function rng(seed: number): () => number {
+  let s = seed;
+  return () => ((s = (s * 16807) % 2147483647) / 2147483647);
+}
+
+export function shade(hex: string, k: number): string {
+  const n = parseInt(hex.slice(1), 16);
+  const f = (v: number) => Math.max(0, Math.min(255, Math.round(k < 1 ? v * k : v + (255 - v) * (k - 1))));
+  return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`;
+}
+
+function rrect(g: G, x: number, y: number, w: number, h: number, r: number): void {
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r);
+  g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r);
+  g.arcTo(x, y, x + w, y, r);
+  g.closePath();
+}
+
+export type IconKind = 'leaf' | 'peach' | 'drop' | 'star' | 'heart' | 'flower' | 'face' | 'berry' | 'sun' | 'wave';
+
+/** 배지 안 일러스트 (r = 반지름) */
+export function drawIcon(g: G, kind: IconKind, cx: number, cy: number, r: number, color: string): void {
+  g.save();
+  g.translate(cx, cy);
+  g.fillStyle = '#ffffff';
+  g.beginPath();
+  g.arc(0, 0, r, 0, Math.PI * 2);
+  g.fill();
+  g.lineWidth = Math.max(1, r * 0.08);
+  g.strokeStyle = shade(color, 0.8);
+  g.stroke();
+  const c1 = shade(color, 0.75);
+  g.fillStyle = c1;
+  const s = r * 0.62;
+  switch (kind) {
+    case 'leaf':
+      g.beginPath();
+      g.moveTo(-s, s * 0.6);
+      g.quadraticCurveTo(-s * 0.9, -s, s, -s);
+      g.quadraticCurveTo(s * 0.9, s * 0.9, -s, s * 0.6);
+      g.fill();
+      g.strokeStyle = '#fff';
+      g.lineWidth = r * 0.07;
+      g.beginPath();
+      g.moveTo(-s * 0.8, s * 0.5);
+      g.lineTo(s * 0.5, -s * 0.5);
+      g.stroke();
+      break;
+    case 'peach':
+      g.fillStyle = '#ff9f8a';
+      g.beginPath();
+      g.arc(0, s * 0.15, s * 0.85, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = '#6cc04a';
+      g.beginPath();
+      g.ellipse(s * 0.25, -s * 0.8, s * 0.35, s * 0.18, -0.5, 0, Math.PI * 2);
+      g.fill();
+      break;
+    case 'drop':
+      g.beginPath();
+      g.moveTo(0, -s);
+      g.quadraticCurveTo(s, s * 0.2, 0, s);
+      g.quadraticCurveTo(-s, s * 0.2, 0, -s);
+      g.fill();
+      break;
+    case 'star':
+      g.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const a = -Math.PI / 2 + (i * Math.PI) / 5;
+        const rad = i % 2 ? s * 0.45 : s;
+        g.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+      }
+      g.closePath();
+      g.fill();
+      break;
+    case 'heart':
+      g.beginPath();
+      g.moveTo(0, s * 0.8);
+      g.bezierCurveTo(-s * 1.4, -s * 0.2, -s * 0.5, -s * 1.1, 0, -s * 0.3);
+      g.bezierCurveTo(s * 0.5, -s * 1.1, s * 1.4, -s * 0.2, 0, s * 0.8);
+      g.fill();
+      break;
+    case 'flower':
+      for (let i = 0; i < 5; i++) {
+        g.beginPath();
+        g.ellipse(Math.cos((i * Math.PI * 2) / 5) * s * 0.5, Math.sin((i * Math.PI * 2) / 5) * s * 0.5, s * 0.38, s * 0.38, 0, 0, Math.PI * 2);
+        g.fill();
+      }
+      g.fillStyle = '#ffd54f';
+      g.beginPath();
+      g.arc(0, 0, s * 0.28, 0, Math.PI * 2);
+      g.fill();
+      break;
+    case 'face':
+      g.fillStyle = shade(color, 1.5);
+      g.beginPath();
+      g.ellipse(0, 0, s * 0.72, s, 0, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = c1;
+      g.fillRect(-s * 0.5, -s * 0.25, s * 0.3, s * 0.14);
+      g.fillRect(s * 0.2, -s * 0.25, s * 0.3, s * 0.14);
+      g.fillRect(-s * 0.2, s * 0.35, s * 0.4, s * 0.1);
+      break;
+    case 'berry':
+      g.fillStyle = '#e0457b';
+      g.beginPath();
+      g.arc(0, s * 0.1, s * 0.8, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = '#6cc04a';
+      g.fillRect(-s * 0.3, -s * 0.85, s * 0.6, s * 0.22);
+      g.fillStyle = '#fff';
+      for (const [dx, dy] of [[-0.3, 0], [0.25, -0.1], [0, 0.4], [-0.1, 0.65]] as const) g.fillRect(dx * s, dy * s, s * 0.09, s * 0.09);
+      break;
+    case 'sun':
+      g.fillStyle = '#ffb300';
+      g.beginPath();
+      g.arc(0, 0, s * 0.5, 0, Math.PI * 2);
+      g.fill();
+      g.strokeStyle = '#ffb300';
+      g.lineWidth = r * 0.1;
+      for (let i = 0; i < 8; i++) {
+        const a = (i * Math.PI) / 4;
+        g.beginPath();
+        g.moveTo(Math.cos(a) * s * 0.7, Math.sin(a) * s * 0.7);
+        g.lineTo(Math.cos(a) * s * 1.0, Math.sin(a) * s * 1.0);
+        g.stroke();
+      }
+      break;
+    case 'wave':
+      g.strokeStyle = c1;
+      g.lineWidth = r * 0.14;
+      for (const dy of [-0.4, 0.1, 0.6]) {
+        g.beginPath();
+        g.moveTo(-s, dy * s);
+        g.bezierCurveTo(-s * 0.5, (dy - 0.3) * s, -s * 0.2, (dy + 0.3) * s, 0, dy * s);
+        g.bezierCurveTo(s * 0.3, (dy - 0.3) * s, s * 0.6, (dy + 0.3) * s, s, dy * s);
+        g.stroke();
+      }
+      break;
+  }
+  g.restore();
+}
+
+export interface PackSpec {
+  /** 영문 이름 (가상 상표 아님, 성분/맛 같은 일반 명사) */
+  name: string;
+  ko: string;
+  color: string;
+  icon: IconKind;
+  /** 윗줄 작은 글자 (예: 1 SHEET, 70g) */
+  tag?: string;
+}
+
+/** 마스크팩 낱개 (세로 파우치): 톱니 윗단 + 색 띠 + 배지 + 이름 + 광택 */
+export function drawMaskPack(g: G, x: number, y: number, w: number, h: number, p: PackSpec): void {
+  g.save();
+  g.translate(x, y);
+  const grad = g.createLinearGradient(0, 0, w, 0);
+  grad.addColorStop(0, shade(p.color, 1.25));
+  grad.addColorStop(0.5, p.color);
+  grad.addColorStop(1, shade(p.color, 0.82));
+  g.fillStyle = grad;
+  rrect(g, 0, 0, w, h, w * 0.08);
+  g.fill();
+  // 윗·아랫 톱니 접합부
+  g.fillStyle = shade(p.color, 0.7);
+  const t = Math.max(2, w / 10);
+  for (let i = 0; i < w; i += t) {
+    g.fillRect(i, 0, t / 2, h * 0.035);
+    g.fillRect(i, h - h * 0.035, t / 2, h * 0.035);
+  }
+  // 흰 라벨판
+  g.fillStyle = 'rgba(255,255,255,0.94)';
+  rrect(g, w * 0.08, h * 0.1, w * 0.84, h * 0.62, w * 0.1);
+  g.fill();
+  drawIcon(g, p.icon, w / 2, h * 0.29, w * 0.3, p.color);
+  g.fillStyle = shade(p.color, 0.55);
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.font = `800 ${Math.round(w * 0.2)}px ${EN}`;
+  g.fillText(p.name, w / 2, h * 0.53, w * 0.78);
+  g.font = `700 ${Math.round(w * 0.15)}px ${KO}`;
+  g.fillText(p.ko, w / 2, h * 0.64, w * 0.78);
+  // 아래 색 띠 + 작은 글자
+  g.fillStyle = shade(p.color, 0.62);
+  g.font = `700 ${Math.round(w * 0.12)}px ${EN}`;
+  g.fillStyle = '#ffffff';
+  g.fillText(p.tag ?? '1 SHEET', w / 2, h * 0.84, w * 0.8);
+  g.fillStyle = 'rgba(255,255,255,0.18)';
+  g.beginPath();
+  g.moveTo(w * 0.05, 0);
+  g.lineTo(w * 0.35, 0);
+  g.lineTo(w * 0.05, h * 0.5);
+  g.closePath();
+  g.fill();
+  g.restore();
+}
+
+/** 과자 봉지 (세로): 주름 윗·아랫단 + 물결 무늬 + 배지 + 이름 + 별 스티커 */
+export function drawSnackBag(g: G, x: number, y: number, w: number, h: number, p: PackSpec, seed = 1): void {
+  const r = rng(seed);
+  g.save();
+  g.translate(x, y);
+  const grad = g.createLinearGradient(0, 0, w, 0);
+  grad.addColorStop(0, shade(p.color, 1.2));
+  grad.addColorStop(0.45, p.color);
+  grad.addColorStop(1, shade(p.color, 0.78));
+  g.fillStyle = grad;
+  g.beginPath();
+  g.moveTo(w * 0.04, 0);
+  g.lineTo(w * 0.96, 0);
+  g.quadraticCurveTo(w * 1.02, h * 0.5, w * 0.96, h);
+  g.lineTo(w * 0.04, h);
+  g.quadraticCurveTo(-w * 0.02, h * 0.5, w * 0.04, 0);
+  g.fill();
+  // 주름 띠
+  g.fillStyle = 'rgba(255,255,255,0.55)';
+  g.fillRect(w * 0.04, 0, w * 0.92, h * 0.07);
+  g.fillRect(w * 0.04, h * 0.93, w * 0.92, h * 0.07);
+  g.strokeStyle = 'rgba(0,0,0,0.18)';
+  g.lineWidth = 1;
+  for (let i = 0; i < 6; i++) {
+    g.beginPath();
+    g.moveTo(w * (0.1 + i * 0.15), 0);
+    g.lineTo(w * (0.1 + i * 0.15), h * 0.07);
+    g.stroke();
+  }
+  // 물결 무늬
+  g.strokeStyle = 'rgba(255,255,255,0.28)';
+  g.lineWidth = Math.max(1.5, w * 0.05);
+  for (let k = 0; k < 4; k++) {
+    g.beginPath();
+    const yy = h * (0.16 + k * 0.07);
+    g.moveTo(w * 0.05, yy);
+    for (let i = 1; i <= 4; i++) g.quadraticCurveTo(w * (0.05 + i * 0.225 - 0.11), yy + (i % 2 ? -1 : 1) * h * 0.03, w * (0.05 + i * 0.225), yy);
+    g.stroke();
+  }
+  drawIcon(g, p.icon, w / 2, h * 0.5, w * 0.31, p.color);
+  g.fillStyle = '#ffffff';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.shadowColor = 'rgba(0,0,0,0.35)';
+  g.shadowBlur = 3;
+  g.font = `900 ${Math.round(w * 0.22)}px ${EN}`;
+  g.fillText(p.name, w / 2, h * 0.74, w * 0.88);
+  g.font = `800 ${Math.round(w * 0.16)}px ${KO}`;
+  g.fillText(p.ko, w / 2, h * 0.83, w * 0.88);
+  g.shadowBlur = 0;
+  if (r() > 0.55) {
+    g.fillStyle = '#ffd54f';
+    g.beginPath();
+    for (let i = 0; i < 16; i++) {
+      const a = (i * Math.PI) / 8;
+      const rad = i % 2 ? w * 0.13 : w * 0.2;
+      g.lineTo(w * 0.78 + Math.cos(a) * rad, h * 0.25 + Math.sin(a) * rad);
+    }
+    g.closePath();
+    g.fill();
+    g.fillStyle = '#7a1d1d';
+    g.font = `900 ${Math.round(w * 0.1)}px ${EN}`;
+    g.fillText('NEW', w * 0.78, h * 0.25);
+  }
+  g.fillStyle = 'rgba(255,255,255,0.2)';
+  g.fillRect(w * 0.08, h * 0.08, w * 0.12, h * 0.84);
+  g.restore();
+}
+
+export const MASK_PACKS: PackSpec[] = [
+  { name: 'ALOE', ko: '진정', color: '#6fc05a', icon: 'leaf' },
+  { name: 'PEACH', ko: '촉촉', color: '#f59a8a', icon: 'peach' },
+  { name: 'AQUA', ko: '수분', color: '#4aa8e0', icon: 'drop' },
+  { name: 'HONEY', ko: '영양', color: '#f2b82e', icon: 'sun' },
+  { name: 'ROSE', ko: '보습', color: '#ee7ca3', icon: 'flower' },
+  { name: 'CICA', ko: '진정', color: '#3fae8d', icon: 'leaf' },
+  { name: 'BERRY', ko: '탄력', color: '#b45fd0', icon: 'berry' },
+  { name: 'PURE', ko: '순한', color: '#8ec9e6', icon: 'face' },
+  { name: 'GLOW', ko: '광채', color: '#ff8a5c', icon: 'star' },
+  { name: 'LOVE', ko: '케어', color: '#e8607f', icon: 'heart' },
+  { name: 'MINT', ko: '쿨링', color: '#52c7b8', icon: 'wave' },
+  { name: 'TEA', ko: '녹차', color: '#94c94d', icon: 'leaf' },
+];
+
+export const SNACK_BAGS: PackSpec[] = [
+  { name: 'CORN', ko: '옥수수', color: '#f5b92a', icon: 'sun' },
+  { name: 'CHOCO', ko: '초코', color: '#8a5a44', icon: 'heart' },
+  { name: 'PEPPER', ko: '매콤', color: '#e0392f', icon: 'star' },
+  { name: 'MILK', ko: '우유', color: '#6fb6e8', icon: 'drop' },
+  { name: 'SEAWEED', ko: '김', color: '#3a8f5e', icon: 'wave' },
+  { name: 'BERRY', ko: '딸기', color: '#e0457b', icon: 'berry' },
+  { name: 'HONEY', ko: '꿀', color: '#e8a62a', icon: 'flower' },
+  { name: 'POTATO', ko: '감자', color: '#d9703a', icon: 'face' },
+  { name: 'MELON', ko: '메론', color: '#7cc65a', icon: 'leaf' },
+  { name: 'GRAPE', ko: '포도', color: '#8e5ac8', icon: 'berry' },
+];

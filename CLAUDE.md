@@ -57,6 +57,7 @@ src/
     tapPicker.ts     # 캔버스 탭 → 3D 물체 선택 (Raycaster 는 visible 무시: 숨긴 건 targets 에서 빼기)
     walkShop.ts      # 걸어 다니는 매장 공통 틀: 캐릭터 이동, 쿼터뷰 카메라, [E] 프롬프트+하이라이트, 탭 레이캐스트, 레이저 스캔 → 카드
     oliveTown.ts     # OLIVE TOWN(가상 K-뷰티) 내부: 통유리 벽, 마스크팩 벽, BEST RANKING 진열대, 계산대, NPC, 핵심 아이템 3개
+    productArt.ts    # 진열 상품 포장 그림 도구(마스크팩 파우치·과자 봉지·배지 일러스트, 가상 이름). 마스크팩 벽·과자 벽·핵심 상품 라벨이 공유
     oliveArt.ts      # OLIVE TOWN 그림들(타일·마스크팩 벽·간판·창밖 거리·상품 라벨) 전부 캔버스로 그림
     oliveData.ts     # 핵심 아이템 3개 + 택스 리펀 안내 문구 (가상 상품, 예시 가격: 팀 확인 필요)
     shopKit.ts       # 걷는 매장 공통 껍데기: 방(바닥·벽·통유리·창밖 거리), 걸이 간판, 화장대, 바구니, NPC

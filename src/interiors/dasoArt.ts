@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { canvasTex } from './oliveArt';
 import type { ShopItem } from './oliveData';
+import { SNACK_BAGS, drawSnackBag } from './productArt';
 
 /** DASO(가상 생활용품 매장) 안쪽 그림들. 전부 코드로 그림, 실제 로고 없음 */
 const KO = '"Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", "Malgun Gothic", sans-serif';
@@ -11,38 +12,38 @@ function rng(seed: number): () => number {
   return () => ((s = (s * 16807) % 2147483647) / 2147483647);
 }
 
-/** 과자 벽: 줄마다 알록달록한 과자 봉지 */
+/** 과자 벽: 줄마다 이름·그림이 있는 봉지 (가상 상품) */
 export function snackWallTexture(): THREE.CanvasTexture {
-  const W = 1536;
-  const H = 384;
+  const W = 2048;
+  const H = 512;
   return canvasTex(W, H, (g) => {
     g.fillStyle = '#f1efe9';
     g.fillRect(0, 0, W, H);
-    const palette = ['#ff8a65', '#ffd54f', '#81d4fa', '#f48fb1', '#a5d6a7', '#ff7043', '#fff176', '#4fc3f7', '#ffb74d', '#ce93d8'];
     const r = rng(9);
-    const rows = 6;
+    const rows = 4;
     const rh = H / rows;
     for (let row = 0; row < rows; row++) {
-      let x = 6;
-      while (x < W - 50) {
-        const color = palette[Math.floor(r() * palette.length)];
-        const w = 34 + Math.floor(r() * 20);
-        const h = rh - 22 - Math.floor(r() * 8);
-        g.fillStyle = color;
-        g.fillRect(x, row * rh + 10, w, h);
-        g.fillStyle = 'rgba(255,255,255,0.8)'; // 윗면 접힌 띠 + 가운데 그림
-        g.fillRect(x, row * rh + 10, w, 6);
-        g.beginPath();
-        g.arc(x + w / 2, row * rh + 10 + h * 0.5, w * 0.24, 0, Math.PI * 2);
-        g.fill();
-        g.fillStyle = 'rgba(0,0,0,0.18)';
-        g.fillRect(x, row * rh + 10 + h - 12, w, 12);
-        x += w + 4;
+      g.fillStyle = row % 2 ? '#ece9e1' : '#f7f5ef';
+      g.fillRect(0, row * rh, W, rh);
+      let x = 10;
+      let k = row * 2;
+      while (x < W - 100) {
+        const spec = SNACK_BAGS[(k++ + Math.floor(r() * 3)) % SNACK_BAGS.length];
+        const bw = 78 + Math.floor(r() * 18);
+        const bh = rh - 30 - Math.floor(r() * 8);
+        drawSnackBag(g, x, row * rh + (rh - 14 - bh), bw, bh, spec, k);
+        x += bw + 6;
       }
       g.fillStyle = '#c9ccd0';
-      g.fillRect(0, (row + 1) * rh - 10, W, 6);
-      g.fillStyle = '#ffffff';
-      for (let px = 20; px < W; px += 96) g.fillRect(px, (row + 1) * rh - 7, 40, 6);
+      g.fillRect(0, (row + 1) * rh - 14, W, 8);
+      for (let px = 24; px < W; px += 112) {
+        g.fillStyle = '#ffffff';
+        g.fillRect(px, (row + 1) * rh - 12, 62, 11);
+        g.fillStyle = '#d32f2f';
+        g.font = `800 12px ${EN}`;
+        g.textAlign = 'center';
+        g.fillText('₩' + (1000 + Math.floor(r() * 4) * 500).toLocaleString('en-US'), px + 31, (row + 1) * rh - 3);
+      }
     }
   });
 }

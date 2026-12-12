@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { ShopItem } from './oliveData';
+import { MASK_PACKS, drawIcon, drawMaskPack, drawSnackBag, shade, type IconKind } from './productArt';
 
 /**
  * OLIVE TOWN 안쪽 그림들 (전부 코드로 그림. 실제 로고·광고 모델 없음, 얼굴은 단순화한 가상 인물).
@@ -57,52 +58,47 @@ export function floorTexture(): THREE.CanvasTexture {
   }, true);
 }
 
-/** 마스크팩 벽: 줄마다 알록달록한 팩 (가상 상품, 글자 없음) */
+/** 마스크팩 벽: 줄마다 이름·그림이 있는 팩 (가상 상품) */
 export function maskWallTexture(): THREE.CanvasTexture {
-  const W = 1536;
-  const H = 384;
+  const W = 2048;
+  const H = 512;
   return canvasTex(W, H, (g) => {
     g.fillStyle = '#f1efe9';
     g.fillRect(0, 0, W, H);
-    const palette = ['#8fd16a', '#f7a8c4', '#ffd86b', '#8ecae6', '#ff9d7a', '#c3a6ff', '#7fd6c2', '#ff7f9f', '#5aa9e6', '#b5e05a', '#ffb347', '#e9e9e9'];
     const r = rng(5);
-    const rows = 6;
+    const rows = 5;
     const rh = H / rows;
     for (let row = 0; row < rows; row++) {
-      let x = 6;
-      while (x < W - 40) {
-        const color = palette[Math.floor(r() * palette.length)];
-        const n = 3 + Math.floor(r() * 4); // 같은 색 팩 여러 장을 겹쳐 세움
-        for (let k = n - 1; k >= 0; k--) {
-          const px = x + k * 5;
-          g.fillStyle = k === 0 ? color : shade(color, 0.86 - k * 0.04);
-          rr(g, px, row * rh + 8 + k * 1.5, 40, rh - 24, 4);
-          g.fill();
+      // 선반 뒷판 줄무늬
+      g.fillStyle = row % 2 ? '#ece9e1' : '#f7f5ef';
+      g.fillRect(0, row * rh, W, rh);
+      let x = 8;
+      let k = row * 3;
+      while (x < W - 70) {
+        const spec = MASK_PACKS[(k++ + Math.floor(r() * 4)) % MASK_PACKS.length];
+        const n = 2 + Math.floor(r() * 3); // 같은 상품을 겹쳐 세움
+        const pw = 56;
+        const ph = rh - 30;
+        for (let q = n - 1; q >= 1; q--) {
+          g.fillStyle = shade(spec.color, 0.8 - q * 0.04);
+          g.fillRect(x + q * 5, row * rh + 8, pw, ph);
         }
-        // 맨 앞 팩: 얼굴 마스크 그림
-        g.fillStyle = 'rgba(255,255,255,0.88)';
-        g.beginPath();
-        g.ellipse(x + 20, row * rh + rh * 0.42, 11, 14, 0, 0, Math.PI * 2);
-        g.fill();
-        g.fillStyle = shade(color, 0.7);
-        g.fillRect(x + 12, row * rh + rh * 0.36, 5, 3);
-        g.fillRect(x + 23, row * rh + rh * 0.36, 5, 3);
-        g.fillRect(x + 16, row * rh + rh * 0.55, 9, 2);
-        x += 40 + n * 5 + 6;
+        drawMaskPack(g, x, row * rh + 8, pw, ph, spec);
+        x += pw + n * 5 + 6;
       }
       g.fillStyle = '#c9ccd0';
-      g.fillRect(0, (row + 1) * rh - 10, W, 6);
-      // 가격표 줄
+      g.fillRect(0, (row + 1) * rh - 14, W, 8);
       g.fillStyle = '#ffffff';
-      for (let px = 20; px < W; px += 96) g.fillRect(px, (row + 1) * rh - 7, 40, 6);
+      g.font = `800 12px ${EN}`;
+      g.textAlign = 'center';
+      for (let px = 24; px < W; px += 112) {
+        g.fillStyle = '#ffffff';
+        g.fillRect(px, (row + 1) * rh - 12, 62, 11);
+        g.fillStyle = '#d32f2f';
+        g.fillText('₩' + (1000 + Math.floor(r() * 9) * 500).toLocaleString('en-US'), px + 31, (row + 1) * rh - 3);
+      }
     }
   });
-}
-
-function shade(hex: string, k: number): string {
-  const n = parseInt(hex.slice(1), 16);
-  const f = (v: number) => Math.max(0, Math.min(255, Math.round(v * k)));
-  return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`;
 }
 
 /** 마스크팩 벽 위 연두 조명 간판 */
@@ -185,42 +181,64 @@ export function rankingDividerTexture(): THREE.CanvasTexture {
   });
 }
 
-/** 한글만 적힌 상품 라벨 (원통에 감김) */
+const ITEM_ICON: Record<string, IconKind> = { serum: 'leaf', toner: 'drop', mask: 'leaf', pouch: 'star', stickers: 'star', chips: 'sun' };
+const hex = (n: number) => '#' + n.toString(16).padStart(6, '0');
+
+/** 한글만 적힌 상품 라벨 (원통·상자에 감김). 색 띠, 일러스트 배지, 이름, 용량, 광택 */
 export function itemLabelTexture(item: ShopItem): THREE.CanvasTexture {
-  return canvasTex(256, 192, (g) => {
-    g.fillStyle = item.paper;
-    g.fillRect(0, 0, 256, 192);
+  const color = hex(item.color);
+  const icon = ITEM_ICON[item.id] ?? 'star';
+  if (item.id === 'chips') {
+    // 과자 봉지는 세로로 그린다 (상자 앞뒷면)
+    return canvasTex(256, 384, (g) => {
+      g.fillStyle = '#f3ead8';
+      g.fillRect(0, 0, 256, 384);
+      drawSnackBag(g, 8, 6, 240, 372, { name: 'HONEY', ko: item.ko, color, icon, tag: '60g' }, 2);
+      g.fillStyle = '#ffffff';
+      g.textAlign = 'center';
+      g.font = `800 20px ${KO}`;
+      g.fillText(item.koSub, 128, 322, 220);
+    });
+  }
+  return canvasTex(512, 384, (g) => {
+    const grad = g.createLinearGradient(0, 0, 0, 384);
+    grad.addColorStop(0, shade(item.paper.length === 7 ? item.paper : '#ffffff', 1.1));
+    grad.addColorStop(1, item.paper);
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 512, 384);
     g.fillStyle = item.ink;
-    g.fillRect(0, 0, 256, 18);
+    g.fillRect(0, 0, 512, 40);
+    g.fillRect(0, 344, 512, 40);
+    g.fillStyle = '#ffffff';
+    g.font = `800 22px ${EN}`;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.font = `800 40px ${KO}`;
-    g.fillText(item.ko, 128, 84, 230);
-    g.font = `600 24px ${KO}`;
-    g.fillText(item.koSub, 128, 134, 230);
+    g.fillText(item.category.toUpperCase(), 256, 21, 480);
+    drawIcon(g, icon, 110, 170, 70, color);
+    g.fillStyle = item.ink;
+    g.textAlign = 'left';
+    g.font = `900 58px ${KO}`;
+    g.fillText(item.ko, 205, 140, 290);
+    g.font = `700 32px ${KO}`;
+    g.fillText(item.koSub, 205, 215, 290);
+    g.fillStyle = color;
+    rr(g, 205, 245, 150, 14, 7);
+    g.fill();
+    g.fillStyle = 'rgba(255,255,255,0.35)';
+    g.fillRect(0, 40, 70, 304);
+    g.fillStyle = '#ffffff';
+    g.font = `800 20px ${EN}`;
+    g.textAlign = 'center';
+    g.fillText('FRAGRANCE-FREE · DERMA TESTED', 256, 365, 480);
   });
 }
 
-/** 마스크팩 포장 (낱개): 얼굴 그림 + 한글 */
+/** 마스크팩 포장 (낱개) */
 export function maskPacketTexture(item: ShopItem): THREE.CanvasTexture {
-  return canvasTex(160, 224, (g) => {
+  return canvasTex(240, 336, (g) => {
     g.fillStyle = item.paper;
-    g.fillRect(0, 0, 160, 224);
-    g.fillStyle = '#' + item.color.toString(16).padStart(6, '0');
-    g.fillRect(0, 0, 160, 26);
-    g.fillRect(0, 198, 160, 26);
-    g.fillStyle = 'rgba(255,255,255,0.95)';
-    g.beginPath();
-    g.ellipse(80, 98, 42, 56, 0, 0, Math.PI * 2);
-    g.fill();
-    g.fillStyle = item.ink;
-    g.fillRect(52, 80, 20, 8);
-    g.fillRect(88, 80, 20, 8);
-    g.fillRect(68, 118, 24, 6);
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.font = `800 26px ${KO}`;
-    g.fillText(item.ko, 80, 176, 148);
+    g.fillRect(0, 0, 240, 336);
+    drawMaskPack(g, 8, 8, 224, 320, { name: 'ALOE', ko: item.ko, color: hex(item.color), icon: 'leaf', tag: item.koSub.split(' · ')[0] });
   });
 }
 
