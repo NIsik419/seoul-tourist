@@ -17,7 +17,7 @@
 ## 폴더 구조
 ```
 src/
-  main.ts            # 부트스트랩: renderer, scene 조립, 루프, 리사이즈, Enter 처리
+  main.ts            # 부트스트랩: renderer, scene 조립, 루프, 리사이즈, Enter 처리. 가게·경복궁·지하철은 동적 import(첫 화면 번들 ↓, 한가할 때 미리 받음), 첫 프레임 전 compileAsync
   config.ts          # 튜닝 값 전부 (거리 크기, 속도, 카메라, 렌더 옵션)
   player/
     player.ts        # 캐릭터 이동·회전. GLB 교체 시 body 그룹만 바꿈
@@ -157,6 +157,7 @@ public/
 - 단위는 미터, 초.
 
 ## 모바일 성능 가이드
+- 첫 로딩: 첫 화면 JS 는 가볍게 유지한다(가게·경복궁·지하철 코드는 `await import()` + 한가할 때 prefetch). 새 체험을 만들면 main.ts `factories` 에 동적 import 로 단다. 셰이더는 `renderer.compileAsync` 로 미리 컴파일한다.
 - 성능 등급(`render/quality.ts`): high=데스크톱(그림자 2048 + bloom), mid=좋은 폰(그림자 1024 + 간판 헤일로 판), low=그 외·인앱·저사양(원판 그림자 + 헤일로). 프레임이 낮으면 자동 강등. 새 효과는 반드시 등급 스위치(`config.ts` QUALITY)에 매단다.
 - 톤 매핑은 Neutral (색 보존). 거리 씬의 그림자는 해 하나, 건물이 던지고 바닥·소품·캐릭터가 받는다.
 - 픽셀 비율 최대 2, DPR 2 이상이면 안티앨리어싱 끔 (`config.ts` RENDER).

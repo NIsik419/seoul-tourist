@@ -11,21 +11,14 @@ import { InputManager } from './controls/input';
 import { JoystickInput } from './controls/joystick';
 import { KeyboardInput } from './controls/keyboard';
 import { BuskingShow } from './interiors/busking';
-import { OliveTown } from './interiors/oliveTown';
 import type { Experience } from './interiors/experience';
 import { ExperienceHost } from './interiors/host';
-import { PhotoBooth } from './interiors/photoBooth';
-import { PhotoStudio } from './interiors/photoStudio';
 import { loadPartnerConfig } from './interiors/partnerConfig';
 import { PlacesMenu } from './ui/placesMenu';
-import { SubwayStation } from './interiors/subwayStation';
-import { PartnerRestaurant } from './interiors/partnerRestaurant';
-import { DasoShop } from './interiors/dasoShop';
 import { CameraRig } from './player/cameraRig';
 import { Player } from './player/player';
 import { Tour } from './tour/tour';
-import { GbgPoint } from './scenes/gyeongbokgung/gbgPoint';
-import { GBG_BOUNDS, GBG_SPOTS, GBG_START, createGyeongbokgung, type GbgRegion } from './scenes/gyeongbokgung/region';
+import type { GbgRegion } from './scenes/gyeongbokgung/region';
 import { koinAppUrl, siteUrl } from './links';
 import { shareImage } from './photo/share';
 import { ExperienceFrame } from './ui/experienceFrame';
@@ -182,50 +175,36 @@ function start() {
   // ---------- Experiences (가게 내부 / 버스킹 관람) ----------
   const spotById = (id: string) => SPOTS.find((s) => s.id === id)!;
   const busking = new BuskingShow(scene, spotById('busking'));
-  const factories: Record<string, () => Experience> = {
-    cosmetics: () =>
-      new OliveTown(renderer.domElement, spotById('cosmetics'), {
-        onCollect: (item) => {
-          tour.inventory.push(item);
-          hud.setHotbar(tour.inventory);
-        },
-        inventory: () => tour.inventory,
-      }),
-    variety: () =>
-      new DasoShop(renderer.domElement, spotById('variety'), {
-        onCollect: (item) => {
-          tour.inventory.push(item);
-          hud.setHotbar(tour.inventory);
-        },
-        inventory: () => tour.inventory,
-      }),
-    bbq: () =>
-      new PartnerRestaurant(renderer.domElement, spotById('bbq'), {
-        onCollect: (item) => {
-          tour.inventory.push(item);
-          hud.setHotbar(tour.inventory);
-        },
-        inventory: () => tour.inventory,
-      }),
-    photo: () =>
-      new PhotoStudio(renderer.domElement, spotById('photo'), {
-        onCollect: (item) => {
-          tour.inventory.push(item);
-          hud.setHotbar(tour.inventory);
-        },
-        inventory: () => tour.inventory,
+  // 가게·경복궁·지하철 코드는 처음 들어갈 때(또는 한가할 때 미리) 따로 내려받는다: 첫 화면 번들이 작아진다
+  const shopHooks = () => ({
+    onCollect: (item: Parameters<typeof tour.inventory.push>[0]) => {
+      tour.inventory.push(item);
+      hud.setHotbar(tour.inventory);
+    },
+    inventory: () => tour.inventory,
+  });
+  const factories: Record<string, () => Promise<Experience>> = {
+    cosmetics: async () => new (await import('./interiors/oliveTown')).OliveTown(renderer.domElement, spotById('cosmetics'), shopHooks()),
+    variety: async () => new (await import('./interiors/dasoShop')).DasoShop(renderer.domElement, spotById('variety'), shopHooks()),
+    bbq: async () => new (await import('./interiors/partnerRestaurant')).PartnerRestaurant(renderer.domElement, spotById('bbq'), shopHooks()),
+    photo: async () => {
+      const [{ PhotoStudio }, { PhotoBooth }] = await Promise.all([import('./interiors/photoStudio'), import('./interiors/photoBooth')]);
+      return new PhotoStudio(renderer.domElement, spotById('photo'), {
+        ...shopHooks(),
         photoTaken: () => !!tour.photo,
         booth: new PhotoBooth(renderer, spotById('photo'), (url) => {
           tour.photo = url;
         }),
-      }),
-    busking: () => busking,
-    gate: () => new GbgPoint(gbg!.scene, 'gate'),
-    ticket: () => new GbgPoint(gbg!.scene, 'ticket'),
-    hall: () => new GbgPoint(gbg!.scene, 'hall'),
-    pavilion: () => new GbgPoint(gbg!.scene, 'pavilion'),
-    alley: () => new GbgPoint(gbg!.scene, 'alley'),
+      });
+    },
+    busking: async () => busking,
+    gate: () => gbgPoint('gate'),
+    ticket: () => gbgPoint('ticket'),
+    hall: () => gbgPoint('hall'),
+    pavilion: () => gbgPoint('pavilion'),
+    alley: () => gbgPoint('alley'),
   };
+  const gbgPoint = async (id: string): Promise<Experience> => new (await import('./scenes/gyeongbokgung/gbgPoint')).GbgPoint(gbg!.scene, id as never);
   const built = new Map<string, Experience>(); // 한 번 만든 체험은 재사용
   const experienceSpot = new Map<Experience, Spot>();
 
@@ -261,18 +240,23 @@ function start() {
     hud.showFinish(openFinale);
   };
   // 홍대 마무리에서 경복궁으로 이어가기
-  const goGbg = () => {
-    if (!gbg) gbg = createGyeongbokgung();
+  let gbgLoading = false;
+  const goGbg = async () => {
+    if (gbgLoading) return;
+    gbgLoading = true;
+    const R = await import('./scenes/gyeongbokgung/region');
+    gbgLoading = false;
+    if (!gbg) gbg = R.createGyeongbokgung();
     finale.hide();
     region = 'gbg';
     activeScene = gbg.scene;
-    activeSpots = GBG_SPOTS;
+    activeSpots = R.GBG_SPOTS;
     scene.remove(player.object, arrow.group);
     gbg.scene.add(player.object, arrow.group);
-    player.bounds = GBG_BOUNDS;
+    player.bounds = R.GBG_BOUNDS;
     player.obstacles = gbg.obstacles;
-    player.object.position.copy(GBG_START);
-    tour = gbgTour ??= new Tour(GBG_SPOTS);
+    player.object.position.copy(R.GBG_START);
+    tour = gbgTour ??= new Tour(R.GBG_SPOTS);
     camera.far = 140;
     camera.updateProjectionMatrix();
     rig.update(0, player.position, true);
@@ -280,7 +264,7 @@ function start() {
     hud.hideFinish();
     hud.setNearbySpot(null);
     hud.setQuest('Palace Quest', 'Visit the palace points');
-    hud.setProgress(tour.visited.size, GBG_SPOTS.length);
+    hud.setProgress(tour.visited.size, R.GBG_SPOTS.length);
     hud.setHotbar(tour.inventory);
     hud.setHint('Walk north to Gwanghwamun Gate');
     hud.setVisible(true);
@@ -315,8 +299,8 @@ function start() {
     input.enabled = true;
     firstMove = true;
   };
-  finale.onNext = () => (region === 'gbg' ? openSubway() : goGbg());
-  if (new URLSearchParams(location.search).get('region') === 'gbg') window.setTimeout(goGbg, 0);
+  finale.onNext = () => (region === 'gbg' ? openSubway() : void goGbg());
+  if (new URLSearchParams(location.search).get('region') === 'gbg') window.setTimeout(() => void goGbg(), 0);
   finale.onGetKoin = () => {
     const url = koinAppUrl();
     if (url) window.open(url, '_blank', 'noopener');
@@ -383,14 +367,11 @@ function start() {
 
   openSubway = () => {
     finale.hide();
-    subway ??= new SubwayStation(renderer.domElement, {
-      onCollect: (item) => {
-        tour.inventory.push(item);
-        hud.setHotbar(tour.inventory);
-      },
-      inventory: () => tour.inventory,
-    });
-    host.open(subway);
+    void (async () => {
+      subway ??= new (await import('./interiors/subwayStation')).SubwayStation(renderer.domElement, shopHooks());
+      await renderer.compileAsync(subway.scene, subway.camera).catch(() => undefined);
+      host.open(subway);
+    })();
   };
 
   // ---------- 장소 메뉴 (첫 화면 + HUD 📍 버튼): 순서 흐름은 그대로 두고 바로 가기 ----------
@@ -411,7 +392,7 @@ function start() {
   places.onPick = (id) => {
     if (host.active || host.isBusy) return;
     if (id === 'gbg') {
-      if (region !== 'gbg') goGbg();
+      if (region !== 'gbg') void goGbg();
       return;
     }
     if (id === 'subway') {
@@ -424,24 +405,37 @@ function start() {
     if (!spot) return; // 홍대 거리: 시작 지점
     player.object.position.set(spot.x, 0, spot.side * 5.3);
     rig.update(0, player.position, true);
-    openSpot(spot);
+    void openSpot(spot);
   };
   if (!new URLSearchParams(location.search).has('region')) places.open(true);
   if (new URLSearchParams(location.search).get('region') === 'subway') window.setTimeout(openSubway, 300);
 
-  const openSpot = (spot: Spot) => {
-    if (host.active || host.isBusy || finale.isOpen) return;
+  let opening = false;
+  const openSpot = async (spot: Spot) => {
+    if (opening || host.active || host.isBusy || finale.isOpen) return;
     let exp = built.get(spot.id);
     if (!exp) {
       const make = factories[spot.id];
       if (!make) return;
-      exp = make();
+      opening = true;
+      hud.toast('Loading…');
+      try {
+        exp = await make();
+      } catch {
+        hud.toast('Could not load. Check your connection and try again.');
+        return;
+      } finally {
+        opening = false;
+      }
       built.set(spot.id, exp);
       experienceSpot.set(exp, spot);
     }
+    if (host.active || host.isBusy) return;
+    await renderer.compileAsync(exp.scene, exp.camera).catch(() => undefined); // 들어갈 때 프레임이 멈추지 않게 미리 컴파일
+    if (host.active || host.isBusy) return;
     host.open(exp);
   };
-  hud.onEnter(openSpot);
+  hud.onEnter((spot) => void openSpot(spot));
 
   // PC: Enter 키로 들어가고 Esc 로 나오기
   window.addEventListener('keydown', (e) => {
@@ -452,11 +446,20 @@ function start() {
   });
 
   // ---------- Resize ----------
+  let lastW = 0;
+  let lastH = 0;
+  let lastRatio = 0;
   const resize = () => {
     const w = app.clientWidth || window.innerWidth;
     const h = app.clientHeight || window.innerHeight;
-    renderer.setSize(w, h, false);
-    postfx.resize(w, h);
+    // 크기·해상도가 그대로면 건드리지 않는다: setSize 는 캔버스를 다시 할당해서 폰에서 비싸다 (시작할 때 여러 번 불림)
+    if (w !== lastW || h !== lastH || renderer.getPixelRatio() !== lastRatio) {
+      lastW = w;
+      lastH = h;
+      lastRatio = renderer.getPixelRatio();
+      renderer.setSize(w, h, false);
+      postfx.resize(w, h);
+    }
     camera.aspect = w / h;
     // 세로 화면에서는 시야를 넓혀 양옆 가게가 보이게
     camera.fov = w < h ? CAMERA.fov + 12 : CAMERA.fov;
@@ -484,7 +487,8 @@ function start() {
   // ---------- 성능 등급 ----------
   // 시작 등급은 quality.ts 가 고르고, 프레임이 계속 낮으면 한 단계씩 내려간다 (그림자 → 번짐 → 해상도 순으로 가벼워짐)
   const applyTier = () => {
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, RENDER.maxPixelRatio, quality.settings.pixelRatio));
+    const ratio = Math.min(window.devicePixelRatio || 1, RENDER.maxPixelRatio, quality.settings.pixelRatio);
+    if (ratio !== renderer.getPixelRatio()) renderer.setPixelRatio(ratio);
     lighting.apply(renderer);
     (signs.userData.applyTier as () => void)();
     if (blob) blob.visible = quality.settings.shadowMap === 0;
@@ -497,11 +501,35 @@ function start() {
     if (import.meta.env.DEV) console.info('[quality] downgraded to', to);
   });
 
+  // 한가할 때 가게·경복궁·지하철 코드를 미리 받아 둔다 (들어갈 때 기다리지 않게). 한꺼번에 받지 않고 간격을 둔다
+  const prefetch = [
+    () => import('./interiors/oliveTown'),
+    () => import('./interiors/dasoShop'),
+    () => import('./interiors/photoStudio'),
+    () => import('./interiors/partnerRestaurant'),
+    () => import('./scenes/gyeongbokgung/region'),
+    () => import('./interiors/subwayStation'),
+  ];
+  const prefetchNext = () => {
+    const next = prefetch.shift();
+    if (!next) return;
+    next().catch(() => undefined);
+    window.setTimeout(prefetchNext, 800);
+  };
+  window.setTimeout(prefetchNext, 3500);
+
   // ---------- Loop ----------
   let firstMove = true;
 
+  // 셰이더 컴파일은 메인 스레드를 오래 막는다(특히 폰). 병렬 컴파일(KHR_parallel_shader_compile)이 끝난 뒤 첫 프레임을 그린다 — 그동안 메뉴 UI 는 바로 뜬다
+  let compiled = false;
+  void renderer
+    .compileAsync(scene, camera)
+    .catch(() => undefined)
+    .then(() => (compiled = true));
+
   renderer.setAnimationLoop(() => {
-    if (!running) return;
+    if (!running || !compiled) return;
     const rawDt = clock.getDelta();
     const dt = Math.min(rawDt, 0.05);
     const time = clock.elapsedTime;

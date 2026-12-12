@@ -120,6 +120,102 @@
 | `daso-cup-04.png` | Flat orthographic front view of the front face of an instant-noodle style paper cup with lid, packaging artwork filling the entire frame edge to edge. blue color scheme, tapered cup, white lid, colored body. Centered simple flat icon of a wave, large bold English text "SEAFOOD" and Korean text "해물", small text "86g" near the bottom. Product: seafood noodle cup. Clean modern Korean packaging design, fictional brand, no real logos or trademarks, no barcode, no people, no background, no shadow, no perspective, soft even studio lighting. |
 | `daso-cup-05.png` | Flat orthographic front view of the front face of an instant-noodle style paper cup with lid, packaging artwork filling the entire frame edge to edge. dark brown color scheme, tapered cup, white lid, colored body. Centered simple flat icon of a smiling face, large bold English text "JJAJANG" and Korean text "짜장", small text "100g" near the bottom. Product: black bean noodle cup. Clean modern Korean packaging design, fictional brand, no real logos or trademarks, no barcode, no people, no background, no shadow, no perspective, soft even studio lighting. |
 
+## 거리·매장 환경 이미지 (상품 외 나머지 슬롯)
+
+위 상품과 같은 순서로 쓴다: 파일을 `art-src/<이름>.png` 에 저장 → `npm run textures`. 이 표의 파일 이름은 `public/textures/` 아래 경로이므로 `art-src/` 안에서도 같은 폴더 구조(`art-src/street/sign-v-0.png`)로 둔다.
+
+**조명 규칙:** 그림자·빛 효과는 코드가 넣으므로 이미지에 그림자·하이라이트·비네팅을 그리지 않는다. 건물 벽·가게 앞은 좌우가 이어져야(타일링) 하고, 네온 간판은 **새까만 바탕 + 밝은 네온**이어야 번짐 효과를 받는다. 간판 칸은 128×512 로 작으니 글자는 크고 단순하게.
+
+**비율:** 1:4 · 4:1 같은 극단적인 비율을 못 만드는 생성기라면 가까운 비율(예: 9:16, 16:9)로 만들고 **중요한 글자·그림을 가운데에** 두세요. `npm run textures` 가 가운데 기준으로 잘라 슬롯 비율에 맞춥니다.
+
+
+### 거리 — 건물 위층 벽
+
+| 파일 이름 | 크기(px) · 비율 | 프롬프트 |
+|---|---|---|
+| `street/wall-brick.png` | 512×256 · 2:1 | Seamless horizontally tileable flat front elevation of one 6 m wide by 3 m tall storey of a Korean mid-rise commercial building: reddish-brown brick wall with mortar lines, two rectangular windows with dark frames side by side, no signage, no text, even flat daylight, no shadows, no perspective, left and right edges match so it repeats |
+| `street/wall-concrete.png` | 512×256 · 2:1 | Seamless horizontally tileable flat front elevation of one 6 m wide by 3 m tall storey of a Korean mid-rise commercial building: gray painted concrete wall with subtle weathering, two rectangular windows with dark frames side by side, no signage, no text, even flat daylight, no shadows, no perspective, left and right edges match so it repeats |
+| `street/wall-beige.png` | 512×256 · 2:1 | Seamless horizontally tileable flat front elevation of one 6 m wide by 3 m tall storey of a Korean mid-rise commercial building: beige ceramic tile cladding with thin grout lines, two rectangular windows with dark frames side by side, no signage, no text, even flat daylight, no shadows, no perspective, left and right edges match so it repeats |
+| `street/wall-plaster.png` | 512×256 · 2:1 | Seamless horizontally tileable flat front elevation of one 6 m wide by 3 m tall storey of a Korean mid-rise commercial building: off-white plaster wall with light staining, two rectangular windows with dark frames side by side, no signage, no text, even flat daylight, no shadows, no perspective, left and right edges match so it repeats |
+
+### 거리 — 1층 가게 앞
+
+| 파일 이름 | 크기(px) · 비율 | 프롬프트 |
+|---|---|---|
+| `street/store-cafe.png` | 512×256 · 2:1 | Flat front elevation of a ground-floor Korean shopfront, warm wood frame, glass shopfront showing a cozy lit cafe interior with silhouettes of tables, no text, no signage, no logos, even flat lighting, no perspective, left and right edges match so it repeats |
+| `street/store-cream.png` | 512×256 · 2:1 | Flat front elevation of a ground-floor Korean shopfront, cream white frame, glass shopfront showing a warm lit boutique interior, no text, no signage, no logos, even flat lighting, no perspective, left and right edges match so it repeats |
+| `street/store-cool.png` | 512×256 · 2:1 | Flat front elevation of a ground-floor Korean shopfront, dark charcoal frame, glass shopfront with bright cool-white interior lighting like a convenience store, no text, no signage, no logos, even flat lighting, no perspective, left and right edges match so it repeats |
+| `street/store-shutter.png` | 512×256 · 2:1 | Flat front elevation of a ground-floor Korean shopfront, closed gray metal roll-up shutter with graffiti-free plain surface and a small dark door, no text, no signage, no logos, even flat lighting, no perspective, left and right edges match so it repeats |
+
+### 거리 — 세로 네온 간판
+
+| 파일 이름 | 크기(px) · 비율 | 프롬프트 |
+|---|---|---|
+| `street/sign-v-0.png` | 128×512 · 1:4 | Vertical neon sign on a very dark near-black background, the Korean word "노래방" written vertically one character per line in glowing hot pink neon tube lettering with a thin hot pink neon border, bold simple letters, flat front view, slight glow only inside the frame, fictional, no real brand names or logos, no trademarks, no barcodes, no real people or celebrities, no watermark |
+| `street/sign-v-1.png` | 128×512 · 1:4 | Vertical neon sign on a very dark near-black background, the Korean word "코인노래방" written vertically one character per line in glowing cyan neon tube lettering with a thin cyan neon border, bold simple letters, flat front view, slight glow only inside the frame, fictional, no real brand names or logos, no trademarks, no barcodes, no real people or celebrities, no watermark |
+| `street/sign-v-2.png` | 128×512 · 1:4 | Vertical neon sign on a very dark near-black background, the Korean word "치킨호프" written vertically one character per line in glowing yellow neon tube lettering with a thin yellow neon border, bold simple letters, flat front view, slight glow only inside the frame, fictional, no real brand names or logos, no trademarks, no barcodes, no real people or celebrities, no watermark |
+| `street/sign-v-3.png` | 128×512 · 1:4 | Vertical neon sign on a very dark near-black background, the Korean word "곱창" written vertically one character per line in glowing orange neon tube lettering with a thin orange neon border, bold simple letters, flat front view, slight glow only inside the frame, fictional, no real brand names or logos, no trademarks, no barcodes, no real people or celebrities, no watermark |
+| `street/sign-v-4.png` | 128×512 · 1:4 | Vertical neon sign on a very dark near-black background, the Korean word "만화카페" written vertically one character per line in glowing mint green neon tube lettering with a thin mint green neon border, bold simple letters, flat front view, slight glow only inside the frame, fictional, no real brand names or logos, no trademarks, no barcodes, no real people or celebrities, no watermark |
+| `street/sign-v-5.png` | 128×512 · 1:4 | Vertical neon sign on a very dark near-black background, the Korean word "PC방" written vertically one character per line in glowing blue neon tube lettering with a thin blue neon border, bold simple letters, flat front view, slight glow only inside the frame, fictional, no real brand names or logos, no trademarks, no barcodes, no real people or celebrities, no watermark |
+| `street/sign-v-6.png` | 128×512 · 1:4 | Vertical neon sign on a very dark near-black background, the Korean word "포차" written vertically one character per line in glowing red neon tube lettering with a thin red neon border, bold simple letters, flat front view, slight glow only inside the frame, fictional, no real brand names or logos, no trademarks, no barcodes, no real people or celebrities, no watermark |
+| `street/sign-v-7.png` | 128×512 · 1:4 | Vertical neon sign on a very dark near-black background, the Korean word "네일" written vertically one character per line in glowing violet neon tube lettering with a thin violet neon border, bold simple letters, flat front view, slight glow only inside the frame, fictional, no real brand names or logos, no trademarks, no barcodes, no real people or celebrities, no watermark |
+
+### 거리 — 가로 네온 간판
+
+| 파일 이름 | 크기(px) · 비율 | 프롬프트 |
+|---|---|---|
+| `street/sign-h-0.png` | 512×128 · 4:1 | Horizontal neon sign on a very dark near-black background, the text "떡볶이 · 순대" in glowing red neon tube lettering with a thin red neon border, bold simple letters, flat front view, glow stays inside the frame, fictional, no real brand names or logos, no trademarks, no barcodes, no real people or celebrities, no watermark |
+| `street/sign-h-1.png` | 512×128 · 4:1 | Horizontal neon sign on a very dark near-black background, the text "LIVE MUSIC ♪" in glowing cyan neon tube lettering with a thin cyan neon border, bold simple letters, flat front view, glow stays inside the frame, fictional, no real brand names or logos, no trademarks, no barcodes, no real people or celebrities, no watermark |
+| `street/sign-h-2.png` | 512×128 · 4:1 | Horizontal neon sign on a very dark near-black background, the text "24시 감자탕" in glowing yellow neon tube lettering with a thin yellow neon border, bold simple letters, flat front view, glow stays inside the frame, fictional, no real brand names or logos, no trademarks, no barcodes, no real people or celebrities, no watermark |
+| `street/sign-h-3.png` | 512×128 · 4:1 | Horizontal neon sign on a very dark near-black background, the text "빈티지 옷가게" in glowing pink neon tube lettering with a thin pink neon border, bold simple letters, flat front view, glow stays inside the frame, fictional, no real brand names or logos, no trademarks, no barcodes, no real people or celebrities, no watermark |
+| `street/sign-h-4.png` | 512×128 · 4:1 | Horizontal neon sign on a very dark near-black background, the text "타로 · 사주" in glowing violet neon tube lettering with a thin violet neon border, bold simple letters, flat front view, glow stays inside the frame, fictional, no real brand names or logos, no trademarks, no barcodes, no real people or celebrities, no watermark |
+| `street/sign-h-5.png` | 512×128 · 4:1 | Horizontal neon sign on a very dark near-black background, the text "생맥주 2층" in glowing orange neon tube lettering with a thin orange neon border, bold simple letters, flat front view, glow stays inside the frame, fictional, no real brand names or logos, no trademarks, no barcodes, no real people or celebrities, no watermark |
+| `street/sign-h-6.png` | 512×128 · 4:1 | Horizontal neon sign on a very dark near-black background, the text "카페 & 디저트" in glowing mint green neon tube lettering with a thin mint green neon border, bold simple letters, flat front view, glow stays inside the frame, fictional, no real brand names or logos, no trademarks, no barcodes, no real people or celebrities, no watermark |
+| `street/sign-h-7.png` | 512×128 · 4:1 | Horizontal neon sign on a very dark near-black background, the text "포토 스튜디오" in glowing blue neon tube lettering with a thin blue neon border, bold simple letters, flat front view, glow stays inside the frame, fictional, no real brand names or logos, no trademarks, no barcodes, no real people or celebrities, no watermark |
+
+### OLIVE TOWN
+
+| 파일 이름 | 크기(px) · 비율 | 프롬프트 |
+|---|---|---|
+| `olive/brand-sign.png` | 1024×192 · 16:3 | Wide storefront sign, fresh green and white, the text "OLIVE TOWN" and small "K-BEAUTY SHOP", clean modern flat design, fictional brand, fictional, no real brand names or logos, no trademarks, no barcodes, no real people or celebrities, no watermark |
+| `olive/mask-header.png` | 2048×320 · 32:5 | Wide light-green gradient lightbox header with the text "MASK PACK" and Korean "마스크팩", cute simple face-mask and leaf icons, clean flat design, fictional, no real brand names or logos, no trademarks, no barcodes, no real people or celebrities, no watermark |
+| `olive/ranking-divider.png` | 2048×512 · 4:1 | Wide retail shelf divider panel titled "BEST RANKING" with three header zones in green, yellow and blue, each with a number badge 1 2 3 and a simple product silhouette row, clean flat design, fictional, no real brand names or logos, no trademarks, no barcodes, no real people or celebrities, no watermark |
+| `olive/standee.png` | 512×1024 · 1:2 | Vertical promotional standee poster: a friendly fictional illustrated girl (not a real person, flat illustration style) holding a green sheet mask pack, pastel pink background, text "GLOW WEEK" and Korean "마스크팩 1+1", fictional, no real brand names or logos, no trademarks, no barcodes, no real people or celebrities, no watermark |
+| `olive/street.png` | 1536×512 · 3:1 | View of a busy Korean shopping street seen through a shop window from inside: daytime, sky at the top, row of colorful shop signs, sidewalk, a few distant pedestrians as simple silhouettes, soft haze, no readable real brand names, fictional, no real brand names or logos, no trademarks, no barcodes, no real people or celebrities, no watermark |
+| `olive/mask-wall.png` | 2048×512 · 4:1 | Straight-on view of a wall of retail shelves packed with colorful sheet-mask pouches, small boxes, jars and bottles in six rows, small red price tags under each row, flat lighting, no perspective, fictional, no real brand names or logos, no trademarks, no barcodes, no real people or celebrities, no watermark (상품 슬롯 이미지를 쓰면 필요 없음) |
+
+### DASO
+
+| 파일 이름 | 크기(px) · 비율 | 프롬프트 |
+|---|---|---|
+| `daso/brand-sign.png` | 1024×192 · 16:3 | Wide storefront sign, bold red and white, the text "DASO" and small "SOUVENIR & SNACKS", clean modern flat design, fictional brand, fictional, no real brand names or logos, no trademarks, no barcodes, no real people or celebrities, no watermark |
+| `daso/snack-header.png` | 2048×320 · 32:5 | Wide red lightbox header with the text "SNACKS" and Korean "과자 · 간식", simple cookie and chips icons, clean flat design, fictional, no real brand names or logos, no trademarks, no barcodes, no real people or celebrities, no watermark |
+| `daso/souvenir-divider.png` | 2048×512 · 4:1 | Wide retail shelf divider panel titled "KOREAN SOUVENIR" with three zones: red silk lucky pouches, yellow notebooks, pink sticker sheets, simple flat product silhouettes, fictional, no real brand names or logos, no trademarks, no barcodes, no real people or celebrities, no watermark |
+| `daso/street.png` | 1536×512 · 3:1 | View of a busy Korean shopping street seen through a shop window from inside: daytime, sky, colorful signs, sidewalk, distant pedestrians as simple silhouettes, fictional, no real brand names or logos, no trademarks, no barcodes, no real people or celebrities, no watermark |
+| `daso/snack-wall.png` | 2048×512 · 4:1 | Straight-on view of a wall of retail shelves packed with colorful snack bags, boxes, instant noodle cups and drink bottles in four rows, small red price tags under each row, flat lighting, no perspective, fictional, no real brand names or logos, no trademarks, no barcodes, no real people or celebrities, no watermark (상품 슬롯 이미지를 쓰면 필요 없음) |
+
+### 4컷 사진관
+
+| 파일 이름 | 크기(px) · 비율 | 프롬프트 |
+|---|---|---|
+| `photo/brand-sign.png` | 1024×192 · 16:3 | Wide storefront sign for a photo booth studio, pastel pink and white, the text "4-Cut Photo Studio" with a small camera icon, clean modern flat design, fictional, no real brand names or logos, no trademarks, no barcodes, no real people or celebrities, no watermark |
+| `photo/strip-wall.png` | 2048×512 · 4:1 | Straight-on wall covered with a row of vertical four-frame photo strips in many pastel frame colors, each frame showing simple fictional illustrated cartoon figures (not real people), small star and heart stickers, flat lighting, fictional, no real brand names or logos, no trademarks, no barcodes, no real people or celebrities, no watermark |
+| `photo/street.png` | 1536×512 · 3:1 | View of a Korean shopping street seen through a shop window from inside: daytime, sky, colorful signs, sidewalk, distant pedestrians as simple silhouettes, fictional, no real brand names or logos, no trademarks, no barcodes, no real people or celebrities, no watermark |
+
+### 제휴 식당
+
+| 파일 이름 | 크기(px) · 비율 | 프롬프트 |
+|---|---|---|
+| `restaurant/street.png` | 1536×512 · 3:1 | View of a Korean restaurant street seen through a window from inside: daytime, sky, signs, sidewalk, distant pedestrians as simple silhouettes, fictional, no real brand names or logos, no trademarks, no barcodes, no real people or celebrities, no watermark |
+| `restaurant/menu-board.png` | 1024×512 · 2:1 | Wide wall menu board of a Korean pork belly BBQ restaurant: dark wood board with white hand-painted Korean menu names and prices in a clean grid (삼겹살 · 목살 · 된장찌개 · 냉면 · 공기밥), simple fictional layout, flat front view, fictional, no real brand names or logos, no trademarks, no barcodes, no real people or celebrities, no watermark |
+
+### 지하철역
+
+| 파일 이름 | 크기(px) · 비율 | 프롬프트 |
+|---|---|---|
+| `subway/platform.png` | 1536×512 · 3:1 | Wide backdrop of a Korean subway platform seen from the ticket hall: tiled walls, a train standing at the platform, blue pillars, plain unbranded signage, flat lighting, fictional, no real brand names or logos, no trademarks, no barcodes, no real people or celebrities, no watermark |
+| `subway/route-map.png` | 2048×560 · 32:9 | Wide fictional subway route map poster: colorful lines with circle stations and Korean station names, a clearly highlighted "홍대입구" station, clean flat design, invented line numbers, not the real map, fictional, no real brand names or logos, no trademarks, no barcodes, no real people or celebrities, no watermark |
+
 ## 핵심 아이템 라벨 (스캔하는 상품 3D 모형에 감기는 그림)
 
 이미 있는 슬롯입니다. 위 상품과 같은 규칙(정면·꽉 찬 프레임·실제 로고 금지)으로 만들고, 저장 위치만 다릅니다.
