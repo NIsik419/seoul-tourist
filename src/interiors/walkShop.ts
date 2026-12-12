@@ -24,6 +24,8 @@ export interface Interactable {
   glow?: THREE.Object3D;
   /** 탭(레이캐스트) 대상 */
   tap: THREE.Object3D[];
+  /** 스캔 확대 세기 (기본 1). 벽 전체처럼 큰 대상은 작게 */
+  zoom?: number;
   /** false 면 지금은 쓸 수 없다 */
   enabled?: () => boolean;
 }
@@ -80,6 +82,7 @@ export abstract class WalkShop implements Experience {
   private zoomTarget = 0;
   private readonly zoomAnchor = new THREE.Vector3();
   private baseFov = FOV;
+  private zoomScale = 1;
   private scanning = false;
   private readonly tmpLook = new THREE.Vector3();
 
@@ -183,6 +186,7 @@ export abstract class WalkShop implements Experience {
     this.setGlow(null);
     this.zoomTarget = 1;
     this.zoomAnchor.copy(it.anchor);
+    this.zoomScale = it.zoom ?? 1;
     this.scanning = true;
     this.scanTimer = window.setTimeout(() => {
       this.scanning = false;
@@ -202,7 +206,7 @@ export abstract class WalkShop implements Experience {
       }
       return;
     }
-    const z = this.zoom;
+    const z = this.zoom * this.zoomScale;
     cam.getWorldDirection(this.tmpLook);
     this.tmpLook.multiplyScalar(6).add(cam.position); // 평소 바라보던 점
     this.tmpLook.lerp(this.zoomAnchor, z);

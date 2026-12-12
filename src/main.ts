@@ -14,6 +14,7 @@ import { ExperienceHost } from './interiors/host';
 import { PhotoBooth } from './interiors/photoBooth';
 import { PhotoStudio } from './interiors/photoStudio';
 import { loadPartnerConfig } from './interiors/partnerConfig';
+import { SubwayStation } from './interiors/subwayStation';
 import { PartnerRestaurant } from './interiors/partnerRestaurant';
 import { DasoShop } from './interiors/dasoShop';
 import { CameraRig } from './player/cameraRig';
@@ -212,6 +213,9 @@ function start() {
 
   // ---------- 마무리 화면 ----------
   const finale = new Finale(app);
+  let subwayDone = false;
+  let subway: Experience | null = null;
+  let openSubway: () => void = () => undefined;
   const openFinale = () => {
     input.reset();
     input.enabled = false;
@@ -220,8 +224,9 @@ function start() {
       finale.show({
         spots: activeSpots.map((s) => s.label),
         photo: null,
-        title: 'You walked Gyeongbokgung!',
-        sub: 'Palace rules, tours and menus made easy. Get around Korea with KOIN.',
+        title: subwayDone ? 'You made it from Hongdae to the palace!' : 'You walked Gyeongbokgung!',
+        sub: 'Palace rules, tours, menus and tickets made easy. Get around Korea with KOIN.',
+        next: subwayDone ? undefined : 'Next: Buy a subway ticket →',
       });
     } else {
       finale.show({ spots: SPOTS.map((s) => s.label), photo: tour.photo, next: 'Next: Gyeongbokgung Palace →' });
@@ -260,7 +265,7 @@ function start() {
     input.enabled = true;
     firstMove = true;
   };
-  finale.onNext = goGbg;
+  finale.onNext = () => (region === 'gbg' ? openSubway() : goGbg());
   if (new URLSearchParams(location.search).get('region') === 'gbg') window.setTimeout(goGbg, 0);
   finale.onGetKoin = () => {
     const url = koinAppUrl();
@@ -294,6 +299,11 @@ function start() {
       hud.setHotbar(tour.inventory);
       player.object.visible = true;
       arrow.group.visible = true;
+      if (exp === subway) {
+        subwayDone = true;
+        openFinale();
+        return;
+      }
       const spot = experienceSpot.get(exp);
       if (!spot) return;
       const first = !tour.visited.has(spot.id);
@@ -315,6 +325,19 @@ function start() {
       if (tour.isComplete && first) openFinale();
     },
   });
+
+  openSubway = () => {
+    finale.hide();
+    subway ??= new SubwayStation(renderer.domElement, {
+      onCollect: (item) => {
+        tour.inventory.push(item);
+        hud.setHotbar(tour.inventory);
+      },
+      inventory: () => tour.inventory,
+    });
+    host.open(subway);
+  };
+  if (new URLSearchParams(location.search).get('region') === 'subway') window.setTimeout(openSubway, 300);
 
   hud.onEnter((spot: Spot) => {
     if (host.active || host.isBusy || finale.isOpen) return;

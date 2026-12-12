@@ -78,6 +78,9 @@ src/
     photoStudio.ts   # 4컷 사진관(가상) 내부: 소품 진열대, 키오스크(프레임·결제 안내), 부스 3칸, 스트립 포스터 벽. 부스 [E] → PhotoBooth 를 위에 열고(ctx.open) 끝나면 돌아옴
     studioArt.ts     # 사진관 그림들(간판·스트립 벽·커튼·번호판·키오스크 화면)
     studioData.ts    # 소품 2개 + 키오스크 데이터 (가상, 예시 가격: 팀 확인 필요)
+    subwayStation.ts # 지하철 표 끊기(홍대입구역 대합실): 노선도·발권기 한글 화면 스캔 → 개찰구. 경복궁 마무리 화면의 "Next" 로 열림 (?region=subway 로 바로 열기)
+    subwayArt.ts     # 역 그림들(노선도·발권기 화면·승강장·간판)
+    subwayData.ts    # 노선도/발권기/개찰구 카드 데이터 (요금·노선은 예시, 팀 확인 필요)
     photoBooth.ts    # 사진 부스: 포즈 → 3-2-1 → 4컷 촬영 → 스트립 → 공유
     busking.ts       # 버스킹 Watch: 거리 씬 그대로, 카메라만 관객석으로
     buskerMusic.ts   # WebAudio 로 만든 배경음 (파일 없음, 탭 이후에만 재생)

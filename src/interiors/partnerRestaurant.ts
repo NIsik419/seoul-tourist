@@ -249,6 +249,7 @@ export class PartnerRestaurant extends WalkShop {
     scene.add(hit);
     this.interactables.push({
       id: 'standee',
+      zoom: 0.8,
       verb: 'Scan Coupon',
       detail: '(KOIN friend offer)',
       at: new THREE.Vector3(1.0, 0, 3.8),
